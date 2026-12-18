@@ -1,0 +1,2356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viva &amp; Oral Exam Simulator</title>
+<meta name="description" content="A single-file oral exam practice app: five escalating viva questions, instant examiner feedback, and model answers for first-year college subjects.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2313213b'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='40' font-weight='700' fill='%23f8f3e7' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f1e8; --surface:#fffdf7; --surface-2:#f9f6ec;
+  --ink:#13213b; --ink-soft:#3e4c64; --muted:#58657a;
+  --line:#d7d1c0; --line-strong:#b8b09b;
+  --accent:#0f5c57; --accent-dark:#0a423e; --accent-soft:#e2efec;
+  --oxblood:#7c2d38; --oxblood-soft:#f6e6e8;
+  --gold:#8f6716; --gold-soft:#fbf1d9;
+  --good:#1c6b45; --good-soft:#e4f2e9;
+  --warn:#7a5300; --warn-soft:#fbefd2;
+  --bad:#932a2a; --bad-soft:#f8e4e4;
+  --focus:#1d5fd0;
+  --radius:14px;
+  --shadow:0 1px 2px rgba(19,33,59,.06), 0 10px 30px -18px rgba(19,33,59,.35);
+  --font-serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{height:100%}
+body{
+  margin:0; min-height:100%; color:var(--ink); font-family:var(--font-sans);
+  font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1100px 560px at 88% -8%, #e6efe9 0%, transparent 62%),
+    radial-gradient(900px 520px at -8% -4%, #f1e7d6 0%, transparent 58%),
+    var(--bg);
+}
+[hidden]{display:none !important}
+.wrap{width:min(1040px,100%); margin:0 auto; padding:0 24px}
+.sr-only{position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
+.skip-link{position:absolute; left:-999px; top:0; background:var(--ink); color:#fff; padding:10px 16px; z-index:50; border-radius:0 0 8px 0}
+.skip-link:focus{left:0}
+a{color:var(--accent-dark)}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+.site-header{border-bottom:1px solid var(--line); background:rgba(255,253,247,.55); backdrop-filter:blur(4px)}
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; padding-bottom:16px}
+.brand{display:flex; align-items:center; gap:14px; min-width:0}
+.crest{width:46px; height:46px; flex:none; border-radius:12px; background:var(--ink); color:#f8f3e7; display:grid; place-items:center; font-family:var(--font-serif); font-size:1.55rem; font-weight:700; box-shadow:inset 0 0 0 2px rgba(248,243,231,.22), 0 6px 16px -8px rgba(19,33,59,.6)}
+.brand-copy{min-width:0}
+.eyebrow{margin:0 0 2px; font-size:.7rem; letter-spacing:.15em; text-transform:uppercase; font-weight:700; color:var(--muted)}
+.brand h1{margin:0; font-family:var(--font-serif); font-size:1.32rem; line-height:1.2; letter-spacing:.005em; font-weight:700}
+.session-tools{display:flex; align-items:center; gap:12px; flex:none}
+.switch{display:inline-flex; align-items:center; gap:9px; cursor:pointer; font-size:.88rem; font-weight:600; color:var(--ink-soft); padding:6px 4px; border-radius:8px; user-select:none}
+.switch input{position:absolute; opacity:0; width:1px; height:1px}
+.switch-track{width:40px; height:23px; border-radius:999px; background:#cfc9b8; border:1px solid var(--line-strong); position:relative; transition:background .18s; flex:none}
+.switch-thumb{position:absolute; top:2px; left:2px; width:17px; height:17px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(19,33,59,.35); transition:transform .18s}
+.switch input:checked + .switch-track{background:var(--accent); border-color:var(--accent-dark)}
+.switch input:checked + .switch-track .switch-thumb{transform:translateX(17px)}
+.switch input:focus-visible + .switch-track{outline:3px solid var(--focus); outline-offset:2px}
+.switch.is-disabled{opacity:.55; cursor:not-allowed}
+main{padding:26px 0 44px}
+.screen{animation:fadeIn .28s ease both}
+@keyframes fadeIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.hero{max-width:780px; margin:6px 0 24px}
+.hero .eyebrow{font-size:.75rem; margin-bottom:8px; color:var(--oxblood)}
+.hero h2{margin:0 0 12px; font-family:var(--font-serif); font-size:clamp(1.7rem,3.4vw,2.35rem); line-height:1.18; font-weight:700; letter-spacing:-.005em; text-wrap:balance}
+.lede{margin:0; color:var(--ink-soft); font-size:1.03rem; line-height:1.6; max-width:66ch}
+.setup-card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:26px 28px 24px; box-shadow:var(--shadow); display:grid; gap:22px}
+.field-group{margin:0; padding:0; border:0; min-width:0}
+.field-label{display:block; margin:0 0 10px; font-size:.82rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--ink); padding:0}
+.field-label .optional{font-weight:500; letter-spacing:.02em; text-transform:none; color:var(--muted); font-size:.78rem; margin-left:6px}
+.chips{display:flex; flex-wrap:wrap; gap:9px; margin-bottom:14px}
+.chip{appearance:none; border:1.5px solid var(--line-strong); background:#fff; color:var(--ink); font-size:.92rem; font-weight:600; padding:9px 16px; border-radius:999px; cursor:pointer; transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+.chip:hover{border-color:var(--accent); background:var(--accent-soft)}
+.chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:#fff8ea; box-shadow:0 4px 12px -6px rgba(19,33,59,.7)}
+.chip[aria-pressed="true"]:hover{background:var(--ink)}
+.input-label{display:block; font-size:.82rem; font-weight:600; color:var(--muted); margin:0 0 6px}
+.text-input, .answer-input{width:100%; font:inherit; color:var(--ink); background:#fff; border:1.5px solid var(--line-strong); border-radius:10px; padding:12px 14px; font-size:1rem; line-height:1.45; transition:border-color .15s, box-shadow .15s}
+.text-input::placeholder, .answer-input::placeholder{color:#7c8798}
+.text-input:focus, .answer-input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(15,92,87,.18)}
+.text-input[aria-invalid="true"], .answer-input[aria-invalid="true"]{border-color:var(--bad); box-shadow:0 0 0 3px rgba(147,42,42,.14)}
+.field-help{margin:7px 0 0; font-size:.82rem; color:var(--muted)}
+.inline-error{margin:9px 0 0; color:var(--bad); font-size:.88rem; font-weight:600}
+.field-row{display:grid; grid-template-columns:1fr 1.25fr; gap:24px; align-items:start}
+.diff-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px}
+.diff-option{position:relative; cursor:pointer; display:block}
+.diff-card{display:flex; flex-direction:column; gap:3px; padding:10px 12px; border:1.5px solid var(--line-strong); border-radius:12px; background:#fff; min-height:100%; transition:border-color .15s, background .15s, box-shadow .15s}
+.diff-card strong{font-size:.9rem; color:var(--ink)}
+.diff-card em{font-style:normal; font-size:.74rem; line-height:1.35; color:var(--muted)}
+.diff-option.selected .diff-card{border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent)}
+.diff-option input:focus-visible + .diff-card{outline:3px solid var(--focus); outline-offset:2px}
+.setup-actions{display:flex; flex-wrap:wrap; align-items:center; gap:16px; padding-top:4px; border-top:1px dashed var(--line); margin-top:2px; padding-top:20px}
+.setup-note{margin:0; font-size:.84rem; color:var(--muted); max-width:48ch; line-height:1.5}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:10px; font:600 .96rem/1.15 var(--font-sans); padding:12px 20px; border-radius:10px; border:1.5px solid transparent; cursor:pointer; transition:background .15s,border-color .15s,transform .05s,box-shadow .15s; text-align:center}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 6px 14px -8px rgba(15,92,87,.75)}
+.btn.primary:hover:not(:disabled){background:var(--accent-dark); border-color:var(--accent-dark)}
+.btn.secondary{background:var(--surface); color:var(--ink); border-color:var(--line-strong)}
+.btn.secondary:hover:not(:disabled){border-color:var(--ink); background:#fff}
+.btn.ghost{background:#fff; color:var(--accent-dark); border-color:var(--line-strong)}
+.btn.ghost:hover:not(:disabled){border-color:var(--accent); background:var(--accent-soft)}
+.btn:disabled{opacity:.62; cursor:not-allowed; box-shadow:none}
+.btn-lg{padding:15px 26px; font-size:1.02rem}
+.spinner{width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; animation:spin .7s linear infinite; flex:none}
+.btn.ghost .spinner, .btn.secondary .spinner, .spinner.dark{border-color:rgba(15,92,87,.22); border-top-color:var(--accent)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.how-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-top:18px}
+.how-card{background:rgba(255,253,247,.7); border:1px solid var(--line); border-radius:14px; padding:16px 18px}
+.how-card h3{margin:0 0 4px; font-family:var(--font-serif); font-size:1.02rem}
+.how-card p{margin:0; font-size:.85rem; color:var(--ink-soft); line-height:1.5}
+.how-num{display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.12em; color:var(--oxblood); text-transform:uppercase; margin-bottom:4px}
+.session-top{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:16px}
+.progress-area{flex:1 1 320px; min-width:240px}
+.progress-labels{display:flex; align-items:center; gap:10px; margin-bottom:7px}
+.q-counter{font-size:.82rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink)}
+.tier-tag{font-size:.72rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--oxblood); background:var(--oxblood-soft); border:1px solid #dfc2c7; padding:3px 9px; border-radius:999px}
+.progress-bar{display:flex; gap:6px; height:8px}
+.progress-bar .seg{flex:1; border-radius:999px; background:#ded8c8; transition:background .25s}
+.progress-bar .seg.current{background:#95bcb7; box-shadow:0 0 0 1px var(--accent) inset}
+.progress-bar .seg.done{background:var(--accent)}
+.session-chips{display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:flex-end}
+.meta-chip{display:inline-flex; align-items:center; font-size:.78rem; font-weight:600; color:var(--ink); background:var(--surface); border:1px solid var(--line-strong); padding:5px 11px; border-radius:999px; max-width:100%}
+.meta-chip.subtle{background:transparent; color:var(--muted); border-style:dashed}
+.text-btn{appearance:none; border:0; background:transparent; color:var(--muted); font-size:.82rem; font-weight:600; padding:6px 8px; border-radius:8px; cursor:pointer; text-decoration:underline; text-underline-offset:2px}
+.text-btn:hover{color:var(--bad)}
+.session-banner{border:1px solid var(--line); background:var(--surface-2); color:var(--ink-soft); border-radius:10px; padding:9px 14px; font-size:.86rem; margin-bottom:14px}
+.session-banner[data-type="retry"]{background:var(--gold-soft); border-color:#e3cf9f; color:#5c4309; font-weight:600}
+.examiner-card{background:var(--surface); border:1px solid var(--line); border-left:5px solid var(--oxblood); border-radius:16px; padding:22px 26px 22px; box-shadow:var(--shadow); margin-bottom:18px}
+.examiner-head{display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap}
+.examiner-avatar{width:40px; height:40px; flex:none; border-radius:50%; background:var(--ink); color:#f8f3e7; display:grid; place-items:center; font-family:var(--font-serif); font-size:.95rem; font-weight:700; letter-spacing:.02em}
+.examiner-id{flex:1; min-width:150px}
+.examiner-name{margin:0; font-size:.86rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink)}
+.examiner-sub{margin:1px 0 0; font-size:.8rem; color:var(--muted)}
+.topic-chip{font-size:.78rem; font-weight:600; color:var(--accent-dark); background:var(--accent-soft); border:1px solid #b9d7d2; padding:4px 11px; border-radius:999px; max-width:100%}
+.question-text{margin:0; font-family:var(--font-serif); font-weight:600; font-size:clamp(1.25rem,2.4vw,1.55rem); line-height:1.38; color:var(--ink); letter-spacing:.002em; text-wrap:pretty}
+.question-text:focus{outline:none}
+.hint-box{margin-top:16px; background:var(--gold-soft); border:1px solid #e3cf9f; border-radius:10px; padding:12px 14px}
+.hint-label{margin:0 0 3px; font-size:.74rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#6a4c0d}
+.hint-mark{font-weight:600; letter-spacing:.02em; text-transform:none; color:#6a4c0d; opacity:.85; margin-left:4px; padding-left:8px; border-left:1px solid #cdb47a}
+.hint-text{margin:0; color:#4c3708; font-size:.94rem; line-height:1.5}
+.answer-panel{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px 24px 22px; box-shadow:var(--shadow)}
+.answer-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:8px}
+.answer-head .field-label{margin:0}
+.word-count{font-size:.78rem; color:var(--muted); font-variant-numeric:tabular-nums}
+.answer-input{resize:vertical; min-height:172px; font-size:1rem; line-height:1.55}
+.answer-input:disabled{background:var(--surface-2); color:var(--muted)}
+.answer-actions{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:14px}
+.submit-group{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-left:auto}
+.kbd-hint{font-size:.78rem; color:var(--muted); white-space:nowrap}
+kbd{font-family:var(--font-mono); font-size:.74em; background:#f1ede0; border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:5px; padding:1px 5px; color:var(--ink-soft)}
+.loading-panel{display:flex; align-items:center; gap:14px; background:var(--surface); border:1px dashed var(--line-strong); border-radius:16px; padding:22px 24px; margin-top:2px}
+.loading-title{margin:0; font-weight:700; color:var(--ink)}
+.loading-sub{margin:2px 0 0; font-size:.85rem; color:var(--muted)}
+.feedback-panel{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:22px 24px 20px; box-shadow:var(--shadow); --score-color:var(--good); --score-soft:var(--good-soft)}
+.feedback-panel:focus{outline:none}
+.feedback-panel[data-band="pass"]{--score-color:#a06c08; --score-soft:var(--warn-soft)}
+.feedback-panel[data-band="weak"]{--score-color:var(--bad); --score-soft:var(--bad-soft)}
+.score-row{display:flex; align-items:center; gap:20px; flex-wrap:wrap; padding-bottom:16px; border-bottom:1px solid var(--line)}
+.score-dial{width:92px; height:92px; flex:none; border-radius:50%; border:7px solid var(--score-color); background:var(--score-soft); display:flex; align-items:baseline; justify-content:center; padding-top:26px; line-height:1}
+.score-dial span:first-child{font-family:var(--font-serif); font-size:1.75rem; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums}
+.score-den{font-size:.82rem; font-weight:700; color:var(--ink-soft); margin-left:1px}
+.score-info{flex:1; min-width:220px}
+.score-badges{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px}
+.badge{display:inline-flex; align-items:center; font-size:.78rem; font-weight:700; letter-spacing:.03em; padding:4px 11px; border-radius:999px; border:1px solid transparent}
+.badge.strong{background:var(--good-soft); color:#0f4a2c; border-color:#9cc7ab}
+.badge.pass{background:var(--warn-soft); color:#5c4000; border-color:#dcc083}
+.badge.weak{background:var(--bad-soft); color:#7a1f1f; border-color:#dfaaaa}
+.badge.hinted{background:var(--gold-soft); color:#5c4309; border-color:#e3cf9f}
+.verdict{margin:0 0 10px; font-size:.96rem; color:var(--ink); font-weight:500; line-height:1.5}
+.meter{height:7px; background:#e7e2d4; border-radius:999px; overflow:hidden}
+.meter span{display:block; height:100%; width:0; background:var(--score-color); border-radius:999px; transition:width .45s ease}
+.score-caption{margin:7px 0 0; font-size:.8rem; color:var(--muted)}
+.fb-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:16px 0}
+.fb-block{border-radius:12px; padding:13px 15px; border:1px solid var(--line); border-left-width:4px}
+.fb-block h3{margin:0 0 5px; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; font-weight:700}
+.fb-block p{margin:0; font-size:.93rem; line-height:1.55; color:var(--ink)}
+.fb-good{background:var(--good-soft); border-color:#bcd9c7; border-left-color:var(--good)}
+.fb-good h3{color:#12492c}
+.fb-improve{background:var(--warn-soft); border-color:#e6d3a5; border-left-color:#a06c08}
+.fb-improve h3{color:#5c4000}
+.kp-block{margin-bottom:16px}
+.kp-block h3, .summary-review h3, .summary-block h3{margin:0 0 9px; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; font-weight:700; color:var(--muted)}
+.kp-list{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 18px}
+.kp-item{display:flex; align-items:flex-start; gap:8px; font-size:.9rem; color:var(--ink-soft); line-height:1.4}
+.kp-mark{flex:none; width:19px; height:19px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:.7rem; font-weight:700; margin-top:1px}
+.kp-item.hit .kp-mark{background:var(--good); color:#fff}
+.kp-item.hit .kp-label{color:var(--ink)}
+.kp-item.miss .kp-mark{background:var(--surface-2); color:var(--muted); border:1px solid var(--line-strong)}
+.model-box{border:1px solid var(--line); border-radius:12px; background:#fff; margin-bottom:16px}
+.model-box summary{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 16px; cursor:pointer; font-weight:700; font-size:.93rem; color:var(--accent-dark); list-style:none}
+.model-box summary::-webkit-details-marker{display:none}
+.model-box summary::before{content:"+"; display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--accent-soft); color:var(--accent-dark); font-size:.95rem; margin-right:8px; flex:none}
+.model-box[open] summary::before{content:"–"}
+.model-summary-left{flex:1; display:flex; align-items:center}
+.model-cue{font-size:.74rem; font-weight:500; color:var(--muted)}
+.model-box[open] .model-cue{display:none}
+.model-body{padding:0 16px 16px; border-top:1px dashed var(--line); margin:0 16px; padding-left:0; padding-right:0; padding-top:12px}
+.model-body p{margin:0; font-size:.94rem; line-height:1.62; color:var(--ink)}
+.feedback-actions{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding-top:4px}
+.summary-title{margin:0 0 8px; font-family:var(--font-serif); font-size:clamp(1.7rem,3.2vw,2.2rem); line-height:1.18}
+.overall-card{display:flex; align-items:center; gap:22px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:22px 26px; box-shadow:var(--shadow); margin:18px 0 16px; --score-color:var(--good); --score-soft:var(--good-soft)}
+.overall-card[data-band="pass"]{--score-color:#a06c08; --score-soft:var(--warn-soft)}
+.overall-card[data-band="weak"]{--score-color:var(--bad); --score-soft:var(--bad-soft)}
+.overall-score{width:104px; height:104px; flex:none; border-radius:50%; border:8px solid var(--score-color); background:var(--score-soft); display:flex; align-items:baseline; justify-content:center; padding-top:29px; line-height:1}
+.overall-score span:first-child{font-family:var(--font-serif); font-size:2rem; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums}
+.overall-info{flex:1; min-width:230px}
+.overall-info .verdict{font-size:1rem}
+.summary-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px}
+.summary-block{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; border-top:4px solid var(--good)}
+.summary-block.block-weak{border-top-color:#a06c08}
+.area-list{list-style:none; margin:0; padding:0; display:grid; gap:10px}
+.area-item{padding:9px 0 0; border-top:1px dashed var(--line)}
+.area-item:first-child{border-top:0; padding-top:0}
+.area-item.empty{color:var(--ink-soft); font-size:.9rem; padding-top:0; border-top:0}
+.area-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
+.area-head strong{font-size:.95rem; color:var(--ink)}
+.score-pill{font-size:.78rem; font-weight:700; color:var(--ink-soft); background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:2px 9px; font-variant-numeric:tabular-nums; flex:none}
+.area-note{margin:4px 0 0; font-size:.84rem; line-height:1.45; color:var(--ink-soft)}
+.summary-review{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:18px}
+.review-list{list-style:none; margin:0; padding:0; display:grid; gap:11px}
+.review-item{border:1px solid var(--line); border-left:4px solid var(--muted); border-radius:10px; padding:10px 13px; background:#fff}
+.review-item[data-band="strong"]{border-left-color:var(--good)}
+.review-item[data-band="pass"]{border-left-color:#a06c08}
+.review-item[data-band="weak"]{border-left-color:var(--bad)}
+.review-head{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:4px}
+.review-num{font-size:.74rem; font-weight:700; letter-spacing:.05em; color:var(--muted)}
+.review-topic{font-size:.8rem; font-weight:600; color:var(--accent-dark); background:var(--accent-soft); padding:1px 8px; border-radius:999px}
+.review-score{margin-left:auto; font-size:.82rem; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums}
+.review-q{margin:0; font-size:.9rem; color:var(--ink); line-height:1.45}
+.review-miss{margin:4px 0 0; font-size:.82rem; color:var(--ink-soft)}
+.summary-actions{display:flex; flex-wrap:wrap; gap:12px; align-items:center}
+.fineprint{margin:16px 0 0; font-size:.78rem; color:var(--muted); max-width:72ch; line-height:1.5}
+.site-footer{border-top:1px solid var(--line); padding:16px 0 24px; color:var(--muted); font-size:.8rem}
+@media (max-width:820px){
+  .field-row{grid-template-columns:1fr; gap:18px}
+  .how-grid{grid-template-columns:1fr}
+  .summary-grid{grid-template-columns:1fr}
+  .fb-grid{grid-template-columns:1fr}
+}
+@media (max-width:620px){
+  .wrap{padding:0 16px}
+  .setup-card{padding:20px 16px}
+  .examiner-card{padding:18px 16px}
+  .answer-panel, .feedback-panel{padding:18px 16px}
+  .diff-grid{grid-template-columns:1fr}
+  .kp-list{grid-template-columns:1fr}
+  .brand h1{font-size:1.12rem}
+  .eyebrow{font-size:.62rem; letter-spacing:.1em}
+  .kbd-hint{display:none}
+  .submit-group{margin-left:0; width:100%}
+  .submit-group .btn{width:100%}
+  .session-chips{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){
+  *, *::before, *::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="crest" aria-hidden="true">V</div>
+      <div class="brand-copy">
+        <p class="eyebrow">First-year oral exam practice</p>
+        <h1>Viva &amp; Oral Exam Simulator</h1>
+      </div>
+    </div>
+    <div id="session-tools" class="session-tools" hidden>
+      <label class="switch" for="speak-toggle" id="speak-switch" title="Read each question aloud with your browser's voice">
+        <input type="checkbox" id="speak-toggle">
+        <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+        <span class="switch-label">Read aloud</span>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap">
+
+    <section id="screen-setup" class="screen" aria-labelledby="setup-title">
+      <div class="hero">
+        <p class="eyebrow">Five questions · escalating depth</p>
+        <h2 id="setup-title">Walk into your viva having already answered the hard questions.</h2>
+        <p class="lede">Choose a subject, answer five questions that get progressively trickier, and get examiner-style feedback with a model answer after each one.</p>
+      </div>
+      <form id="setup-form" class="setup-card" novalidate>
+        <fieldset class="field-group" id="subject-group">
+          <legend class="field-label">1 · Choose your subject</legend>
+          <div class="chips" id="subject-chips" role="group" aria-label="Quick subject choices">
+            <button type="button" class="chip" data-subject="Data Structures" aria-pressed="false">Data Structures</button>
+            <button type="button" class="chip" data-subject="Operating Systems" aria-pressed="false">Operating Systems</button>
+            <button type="button" class="chip" data-subject="DBMS" aria-pressed="false">DBMS</button>
+            <button type="button" class="chip" data-subject="Physics" aria-pressed="false">Physics</button>
+            <button type="button" class="chip" data-subject="Calculus" aria-pressed="false">Calculus</button>
+          </div>
+          <label class="input-label" for="custom-subject">Or type a custom subject</label>
+          <input id="custom-subject" class="text-input" type="text" autocomplete="off" maxlength="80" placeholder="e.g., Organic Chemistry, Marketing Principles, Constitutional Law">
+          <p id="subject-error" class="inline-error" role="alert" hidden></p>
+        </fieldset>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="topic-focus">2 · Topic or chapter focus <span class="optional">optional</span></label>
+            <input id="topic-focus" class="text-input" type="text" autocomplete="off" maxlength="80" placeholder="e.g., Recursion, Normalization">
+            <p class="field-help" id="topic-help">Leave blank for a mixed viva across the subject.</p>
+          </div>
+          <fieldset class="field-group">
+            <legend class="field-label">3 · Difficulty baseline</legend>
+            <div class="diff-grid" id="diff-grid">
+              <label class="diff-option">
+                <input type="radio" name="difficulty" value="gentle" class="sr-only">
+                <span class="diff-card"><strong>Gentle</strong><em>Encouraging marking; hints cost little.</em></span>
+              </label>
+              <label class="diff-option">
+                <input type="radio" name="difficulty" value="standard" class="sr-only" checked>
+                <span class="diff-card"><strong>Standard</strong><em>Balanced examiner standard.</em></span>
+              </label>
+              <label class="diff-option">
+                <input type="radio" name="difficulty" value="strict" class="sr-only">
+                <span class="diff-card"><strong>Strict Examiner</strong><em>Harsh marking; precision required.</em></span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="setup-actions">
+          <button id="start-btn" class="btn primary btn-lg" type="submit">
+            <span class="spinner" aria-hidden="true" hidden></span><span class="btn-label">Start 5-Question Viva</span>
+          </button>
+          <p class="setup-note">Two fundamentals, two applied-reasoning questions, and one examiner's trap. Runs fully offline in this single file.</p>
+        </div>
+      </form>
+      <div class="how-grid" aria-label="How the viva works">
+        <div class="how-card"><span class="how-num">Question 1–2</span><h3>Fundamentals</h3><p>Definitions and core ideas — the warm-up a real examiner starts with.</p></div>
+        <div class="how-card"><span class="how-num">Question 3–4</span><h3>Applied reasoning</h3><p>Trade-offs and problem-solving where a definition alone won't carry you.</p></div>
+        <div class="how-card"><span class="how-num">Question 5</span><h3>Examiner's trap</h3><p>Edge cases, why/how follow-ups, and the misconception everyone falls for.</p></div>
+      </div>
+    </section>
+
+    <section id="screen-session" class="screen" hidden aria-labelledby="question-text">
+      <div class="session-top">
+        <div class="progress-area">
+          <div class="progress-labels">
+            <span class="q-counter" id="q-counter">Question 1 of 5</span>
+            <span class="tier-tag" id="q-tier-tag">Fundamentals</span>
+          </div>
+          <div class="progress-bar" id="progress-bar" role="progressbar" aria-label="Viva progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1">
+            <span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span>
+          </div>
+        </div>
+        <div class="session-chips">
+          <span class="meta-chip" id="session-subject-chip"></span>
+          <span class="meta-chip" id="session-focus-chip" hidden></span>
+          <span class="meta-chip subtle" id="session-diff-chip"></span>
+          <button id="exit-btn" class="text-btn" type="button">Exit</button>
+        </div>
+      </div>
+      <div id="session-banner" class="session-banner" hidden></div>
+      <article class="examiner-card" aria-labelledby="question-text">
+        <div class="examiner-head">
+          <div class="examiner-avatar" aria-hidden="true">Ex</div>
+          <div class="examiner-id">
+            <p class="examiner-name">Examiner</p>
+            <p class="examiner-sub" id="examiner-sub">Question 1 of 5 · Fundamentals</p>
+          </div>
+          <span id="question-topic-chip" class="topic-chip"></span>
+        </div>
+        <h2 class="question-text" id="question-text" tabindex="-1"></h2>
+        <div id="hint-box" class="hint-box" hidden>
+          <p class="hint-label">Hint <span class="hint-mark">marked as hinted</span></p>
+          <p id="hint-text" class="hint-text"></p>
+        </div>
+      </article>
+
+      <div id="answer-panel" class="answer-panel">
+        <div class="answer-head">
+          <label for="answer-input" class="field-label">Your answer</label>
+          <span class="word-count" id="word-count">0 words</span>
+        </div>
+        <textarea id="answer-input" class="answer-input" rows="7" placeholder="Type your answer the way you would say it aloud — define, explain, give an example. Aim for 3–5 sentences." aria-describedby="answer-help answer-error"></textarea>
+        <p class="field-help" id="answer-help">Speak as you would in a viva. Ctrl/Cmd + Enter submits.</p>
+        <p id="answer-error" class="inline-error" role="alert" hidden></p>
+        <div class="answer-actions">
+          <button id="hint-btn" class="btn ghost" type="button" aria-expanded="false" aria-controls="hint-box">Ask a Hint</button>
+          <div class="submit-group">
+            <span class="kbd-hint" aria-hidden="true"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd></span>
+            <button id="submit-btn" class="btn primary" type="button">
+              <span class="spinner" aria-hidden="true" hidden></span><span class="btn-label">Submit Answer</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="loading-panel" class="loading-panel" role="status" aria-live="polite" hidden>
+        <span class="spinner dark" aria-hidden="true"></span>
+        <div><p class="loading-title">The examiner is reading your answer…</p><p class="loading-sub">Checking key points, depth, and structure.</p></div>
+      </div>
+
+      <section id="feedback-panel" class="feedback-panel" tabindex="-1" aria-label="Examiner feedback" hidden>
+        <div class="score-row">
+          <div class="score-dial" aria-hidden="true"><span id="fb-score">0.0</span><span class="score-den">/10</span></div>
+          <div class="score-info">
+            <div class="score-badges"><span id="fb-badge" class="badge">Pass</span><span id="fb-hint-flag" class="badge hinted" hidden>Hint used</span></div>
+            <p id="fb-verdict" class="verdict"></p>
+            <div class="meter" aria-hidden="true"><span id="fb-meter-fill"></span></div>
+            <p class="score-caption" id="fb-score-caption"></p>
+          </div>
+        </div>
+        <div class="fb-grid">
+          <div class="fb-block fb-good"><h3>What you got right</h3><p id="fb-right"></p></div>
+          <div class="fb-block fb-improve"><h3>What was missing or imprecise</h3><p id="fb-missing"></p></div>
+        </div>
+        <div class="kp-block">
+          <h3>Key points the examiner listens for</h3>
+          <ul id="fb-keypoints" class="kp-list"></ul>
+        </div>
+        <details class="model-box">
+          <summary><span class="model-summary-left">Model Viva Answer</span><span class="model-cue">tap to open</span></summary>
+          <div class="model-body"><p id="fb-model"></p></div>
+        </details>
+        <div class="feedback-actions">
+          <span class="kbd-hint" aria-hidden="true">Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> to continue</span>
+          <button id="next-btn" class="btn primary" type="button">Next Question</button>
+        </div>
+      </section>
+    </section>
+
+    <section id="screen-summary" class="screen" hidden aria-labelledby="summary-title">
+      <p class="eyebrow">Viva complete</p>
+      <h2 id="summary-title" class="summary-title">Your viva summary</h2>
+      <p class="lede" id="summary-context"></p>
+      <div class="overall-card" id="overall-card">
+        <div class="overall-score" aria-hidden="true"><span id="sum-score">0.0</span><span class="score-den">/10</span></div>
+        <div class="overall-info">
+          <div class="score-badges"><span id="sum-badge" class="badge">Pass</span><span class="meta-chip subtle" id="sum-diff-chip"></span></div>
+          <p id="sum-message" class="verdict"></p>
+          <div class="meter" aria-hidden="true"><span id="sum-meter-fill"></span></div>
+          <p class="score-caption" id="sum-meta"></p>
+        </div>
+      </div>
+      <div class="summary-grid">
+        <div class="summary-block block-strong"><h3>Strong areas</h3><ul id="sum-strong" class="area-list"></ul></div>
+        <div class="summary-block block-weak"><h3>Weak spots</h3><ul id="sum-weak" class="area-list"></ul></div>
+      </div>
+      <div class="summary-review">
+        <h3>Question-by-question</h3>
+        <ol id="sum-review" class="review-list"></ol>
+      </div>
+      <div class="summary-actions">
+        <button id="retry-btn" class="btn primary" type="button">
+          <span class="spinner" aria-hidden="true" hidden></span><span class="btn-label">Retry Weak Topics</span>
+        </button>
+        <button id="new-subject-btn" class="btn secondary" type="button">New Subject</button>
+      </div>
+      <p class="fineprint">Scores come from a rule-based practice examiner: it checks key-point coverage, depth, and structure against the model answer. Use them as coaching, not a formal grade.</p>
+    </section>
+
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">Viva &amp; Oral Exam Simulator — offline oral-exam practice. Nothing you type leaves this page.</div>
+</footer>
+<script>
+const RAW_BANK = {};
+RAW_BANK["Data Structures"] = [
+  { name: "Arrays & Big-O", questions: [
+    { t: 1,
+      q: `What is an array, and how is it laid out in memory? What does that imply for the time needed to read the element at a given index?`,
+      h: `Think about contiguous memory and address arithmetic — where does the computer have to look to find element i?`,
+      m: `An array is a fixed-size collection of elements of the same type stored contiguously in memory. Because the address of element i is base + i × element size, indexing is O(1): the computer computes the address and jumps straight to the slot. Insertion or deletion in the middle costs O(n), because all following elements have to shift.`,
+      k: [
+        ["Contiguous storage", ["contiguous", "consecutive", "one after another", "sequentially", "next to each other", "back to back"]],
+        ["Fixed-size collection", ["fixed size", "fixed-size", "same type", "elements", "sequence", "collection"]],
+        ["O(1) direct indexing", ["o(1)", "constant time", "direct access", "base address", "address arithmetic", "index formula", "random access"]],
+        ["Shifting makes inserts O(n)", ["shift", "o(n)", "insert", "delete", "middle", "move elements"]]
+      ] },
+    { t: 2,
+      q: `Compare an array with a linked list for a scenario where you must insert and delete at the front very frequently. Which would you choose, and why?`,
+      h: `Weigh the cost of shifting elements against pointer updates, then think about what you give up in return.`,
+      m: `For frequent insertion and deletion at the front, a linked list is the better choice: once you hold the head pointer, insertion or deletion at the front is O(1), whereas an array must shift all n elements, which is O(n). The trade-off is that linked lists use extra memory for pointers and lose the array's O(1) random access and cache-friendly locality, so arrays are still better for frequent indexing or iteration over a fixed amount of data.`,
+      k: [
+        ["Linked list gives O(1) front operations", ["linked list", "o(1)", "constant time", "head", "front"]],
+        ["Array shifts elements, O(n)", ["array", "shift", "o(n)", "copy", "realloc", "move"]],
+        ["Pointer memory overhead", ["pointer", "memory overhead", "extra memory", "next pointer", "wasted"]],
+        ["Random access and cache locality", ["random access", "cache", "locality", "contiguous", "iterate"]]
+      ] },
+    { t: 3,
+      q: `Why is binary search said to be O(log n), and what common implementation mistake makes it fail on edge cases even though the complexity looks right?`,
+      h: `Each step halves the search range — work out how many halvings reach a single element. Then think about how the midpoint is calculated in code.`,
+      m: `Binary search discards half the search space at each step, so after k comparisons the interval size is n / 2^k; setting that to 1 gives k = log₂ n steps, hence O(log n). A common trap is computing the midpoint as (low + high) / 2, which can overflow for very large indices — use low + (high − low) / 2 instead. Other frequent edge-case errors are off-by-one bounds (low <= high versus low < high) and a loop update that fails to shrink the range, causing an infinite loop.`,
+      k: [
+        ["Halving the range each step", ["halve", "half", "discard half", "half the", "divide by 2", "reduces by half"]],
+        ["O(log n) from 2^k", ["log n", "log2", "log₂", "2^k", "k log", "logarithmic"]],
+        ["Midpoint overflow bug", ["overflow", "low + (high - low)", "low + high", "mid = (low + high)", "midpoint"]],
+        ["Off-by-one bounds or infinite loop", ["off-by-one", "low <= high", "low < high", "boundary", "infinite loop", "bounds"]]
+      ] }
+  ] },
+  { name: "Stacks & Queues", questions: [
+    { t: 1,
+      q: `Define a stack and a queue. What is the core difference in the order in which they release elements?`,
+      h: `LIFO versus FIFO — name the order and give one everyday example of each.`,
+      m: `A stack is a linear collection that follows Last-In, First-Out (LIFO): the most recently pushed element is the first one popped. A queue follows First-In, First-Out (FIFO): the element added earliest is removed first. Stacks model undo histories or function calls, while queues model waiting lines and scheduling.`,
+      k: [
+        ["Stack is LIFO", ["lifo", "last in first out", "last-in-first-out", "stack"]],
+        ["Queue is FIFO", ["fifo", "first in first out", "first-in-first-out", "queue"]],
+        ["Push/pop versus enqueue/dequeue", ["push", "pop", "enqueue", "dequeue", "insert", "remove"]],
+        ["Everyday examples", ["undo", "function call", "recursion", "scheduling", "waiting line", "printer", "browser history"]]
+      ] },
+    { t: 2,
+      q: `You need to check whether a string of brackets such as "([{}])" is balanced. Would you use a stack, a queue, or something else? Walk through the algorithm and why your choice fits.`,
+      h: `Brackets are nested, so which opening bracket must be matched first when a closing bracket appears?`,
+      m: `Use a stack: scan the string left to right; push every opening bracket, and on a closing bracket check that the stack is non-empty and that its top matches the corresponding opening bracket, then pop. At the end the string is balanced only if the stack is empty. A stack fits because brackets are properly nested — the most recently opened bracket is the first that must close — which is exactly LIFO behavior.`,
+      k: [
+        ["Use a stack", ["stack", "lifo"]],
+        ["Push opening brackets", ["push", "opening", "open bracket", "left bracket"]],
+        ["Closing bracket matches top and pops", ["top", "match", "pop", "closing", "matching"]],
+        ["Ends with empty stack check", ["empty", "unmatched", "remaining", "end of the string", "leftover"]],
+        ["Nesting is LIFO", ["nested", "nesting", "innermost", "most recent", "lifo"]]
+      ] },
+    { t: 3,
+      q: `How would you implement a queue using two stacks, and why is the amortized cost of a dequeue O(1) even though a single operation can be O(n)?`,
+      h: `One stack takes input, the other serves output. Think about how each element moves between them and how many times.`,
+      m: `Keep an in-stack for enqueue and an out-stack for dequeue. To dequeue, if the out-stack is empty, pop every element from the in-stack and push it onto the out-stack, which reverses the order; then pop from the out-stack. A single dequeue that triggers the transfer costs O(n), but each element is moved from in to out at most once before it is removed, so the transfer cost is spread across the sequence of operations, giving amortized O(1) per operation. A trap is reversing on every dequeue without checking whether the out-stack already has elements, which breaks the amortization.`,
+      k: [
+        ["Two stacks: input and output", ["two stacks", "in-stack", "out-stack", "input stack", "output stack", "inbox", "outbox"]],
+        ["Transfer only when out-stack is empty", ["out-stack empty", "out stack is empty", "out-stack is empty", "transfer", "reverse", "pour"]],
+        ["Each element moves at most once", ["at most once", "once", "each element", "moved once", "single move"]],
+        ["Amortized O(1)", ["amortized", "o(1)", "spread", "average", "constant amortized"]],
+        ["Trap: reversing every time", ["every dequeue", "reverse repeatedly", "without checking", "always transfer"]]
+      ] }
+  ] }
+];
+RAW_BANK["Data Structures"].push(
+  { name: "Linked Lists", questions: [
+    { t: 1,
+      q: `What is a singly linked list, and how does it differ from an array in how elements are stored and accessed?`,
+      h: `Think about nodes, pointers, and whether the elements sit next to each other in memory.`,
+      m: `A singly linked list is a sequence of nodes where each node stores a value and a pointer to the next node; the list is reached through a head pointer and ends at null. Unlike an array's contiguous block with direct indexing, nodes are scattered in memory, so reaching the k-th element requires following k pointers — O(n) access — though once you are at a node, inserting or deleting after it is just pointer rewiring.`,
+      k: [
+        ["Node holds value and next pointer", ["node", "next pointer", "pointer to the next", "next node", "next"]],
+        ["Head pointer and null terminator", ["head", "null", "none", "terminator", "tail"]],
+        ["Non-contiguous memory", ["scattered", "non-contiguous", "not contiguous", "separate memory", "anywhere in memory"]],
+        ["Sequential O(n) access", ["traverse", "o(n)", "sequential", "no random access", "follow pointers"]],
+        ["Cheap pointer-based insertion/deletion", ["pointer", "rewire", "insert", "delete", "o(1)"]]
+      ] },
+    { t: 2,
+      q: `When would you prefer a doubly linked list over a singly linked list, and what is the cost of that extra flexibility?`,
+      h: `Consider deleting a node when you are given only that node's reference, or walking backward. Then count the extra pointer per node.`,
+      m: `A doubly linked list is preferable when you need to delete a node given only a reference to it in O(1) — a singly linked list needs the predecessor, so it must scan from the head — or when you need to traverse backward, as in an LRU cache or a text editor's undo history. The cost is an extra previous pointer per node, which uses more memory, and every insertion or deletion must update two links instead of one, increasing bookkeeping and bug risk.`,
+      k: [
+        ["O(1) deletion with only a node reference", ["delete", "o(1)", "predecessor", "previous", "given node", "reference to the node"]],
+        ["Backward traversal", ["backward", "previous", "both directions", "reverse", "predecessor"]],
+        ["Real use cases: LRU cache, undo history", ["lru", "cache", "undo", "history", "editor", "browser"]],
+        ["Extra pointer costs memory", ["memory", "extra pointer", "prev pointer", "overhead", "space"]],
+        ["Double the link bookkeeping", ["two links", "two pointers", "update both", "bookkeeping", "bug"]]
+      ] },
+    { t: 3,
+      q: `How do you detect a cycle in a singly linked list, and why does the two-pointer method not miss a cycle? What happens if you use a hash set instead?`,
+      h: `Floyd's tortoise-and-hare: what happens to the distance between the pointers once both are inside the loop?`,
+      m: `Use Floyd's cycle detection: move a slow pointer one step and a fast pointer two steps per iteration. If there is a cycle, the fast pointer enters it and eventually laps the slow pointer — inside the cycle their distance shrinks by one each step — so they meet; if there is no cycle, the fast pointer reaches null first. It uses O(1) extra space. A hash set of visited nodes also detects a cycle but costs O(n) space and requires hashing each node.`,
+      k: [
+        ["Floyd's slow and fast pointers", ["floyd", "slow", "fast", "tortoise", "hare", "two pointer", "two-pointer"]],
+        ["Fast reaches null when there is no cycle", ["null", "reaches the end", "no cycle", "end of the list"]],
+        ["Pointers meet inside the cycle", ["meet", "cycle", "lap", "catch", "distance shrinks"]],
+        ["O(1) extra space", ["o(1)", "constant space", "extra space", "no extra memory"]],
+        ["Hash set costs O(n) space", ["hash set", "visited set", "hash", "o(n) space", "set of visited"]]
+      ] }
+  ] },
+  { name: "Trees & BSTs", questions: [
+    { t: 1,
+      q: `What is a binary search tree, and what ordering property must every node satisfy?`,
+      h: `For any node, where do the keys in its left subtree go, and where do the keys in its right subtree go?`,
+      m: `A binary search tree is a binary tree where, for every node, all keys in its left subtree are smaller than the node's key and all keys in its right subtree are larger, and this holds recursively for every node. Duplicates are usually disallowed or handled by a stated rule. That ordering allows search, insertion, and deletion to descend one branch at a time, taking O(h) time where h is the tree's height.`,
+      k: [
+        ["Binary tree: at most two children", ["binary", "two children", "left and right", "left child", "right child"]],
+        ["Left subtree holds smaller keys", ["left", "smaller", "less than"]],
+        ["Right subtree holds larger keys", ["right", "larger", "greater than"]],
+        ["Property holds recursively for every node", ["every node", "recursively", "each node", "all nodes", "subtree"]],
+        ["Operations cost O(height)", ["o(h)", "height", "log n", "search", "duplicate"]]
+      ] },
+    { t: 2,
+      q: `A BST built by inserting keys in sorted order degenerates into a linked list. Explain why, and describe one way to keep operations logarithmic.`,
+      h: `Where does each new sorted key get attached? Then think about rotations and self-balancing trees.`,
+      m: `Inserting keys in sorted order always attaches each new key as the right (or left) child of the previous node, so the tree becomes a chain of height n; search, insert, and delete then cost O(n) instead of O(log n). You can prevent this by balancing: AVL trees or red-black trees restore balance with rotations after each update, keeping height O(log n), or you can build a balanced tree from sorted data directly by choosing the midpoint as the root recursively.`,
+      k: [
+        ["Sorted insertion creates a skewed chain", ["sorted", "skew", "skewed", "chain", "degenerate", "height n"]],
+        ["Operations degrade to O(n)", ["o(n)", "linked list", "linear"]],
+        ["Rotations or self-balancing trees (AVL, red-black)", ["avl", "red-black", "red black", "rotation", "balance", "self-balancing"]],
+        ["Keeps height O(log n)", ["o(log n)", "logarithmic", "balanced height", "height log"]],
+        ["Build balanced from the midpoint", ["midpoint", "median", "balanced", "middle element"]]
+      ] },
+    { t: 3,
+      q: `In a BST, why is deleting a node with two children tricky? Explain the standard approach and why it preserves the BST ordering property.`,
+      h: `Which existing key can replace the node while keeping everything on the left smaller and everything on the right larger?`,
+      m: `When a node has two children, you cannot simply promote one child without breaking the ordering. Find its inorder successor (the smallest key in its right subtree) or predecessor (the largest in the left subtree), copy that key into the node, and then delete the successor from its original position — the successor has at most one child, so that deletion is easy. Because the successor is the immediate next key in sorted order, replacing the node's key with it keeps all left keys smaller and all right keys larger, preserving the BST invariant.`,
+      k: [
+        ["The two-children case is the tricky one", ["two children", "both children", "two subtrees"]],
+        ["Use inorder successor or predecessor", ["inorder successor", "successor", "predecessor", "minimum of right", "smallest in right", "maximum of left"]],
+        ["Copy the key, then delete the successor", ["copy", "replace", "delete successor", "swap", "move up"]],
+        ["Successor has at most one child", ["one child", "at most one", "leaf", "single child"]],
+        ["Preserves the ordering invariant", ["order", "property", "invariant", "sorted", "bst property"]]
+      ] }
+  ] }
+);
+RAW_BANK["Data Structures"].push(
+  { name: "Hashing & Hash Tables", questions: [
+    { t: 1,
+      q: `What is a hash table, and what is a hash collision?`,
+      h: `Describe how a key becomes an array index, then what happens when two different keys land on the same index.`,
+      m: `A hash table stores key-value pairs in an array of buckets, using a hash function to map a key to an index so that average-case lookup, insertion, and deletion are O(1). A collision happens when two different keys hash to the same bucket; it is handled by chaining (storing a list of entries per bucket) or open addressing (probing for another slot). A good hash function distributes keys uniformly to keep collisions rare.`,
+      k: [
+        ["Hash function maps a key to an index", ["hash function", "hash", "maps key", "index", "bucket"]],
+        ["Average O(1) operations", ["o(1)", "constant time", "average", "fast lookup"]],
+        ["Collision: two keys, same bucket", ["collision", "same bucket", "same index", "same slot", "two keys"]],
+        ["Chaining", ["chaining", "chain", "linked list", "list per bucket"]],
+        ["Open addressing or probing", ["open addressing", "probing", "linear probing", "double hashing", "quadratic"]],
+        ["Load factor and uniform distribution", ["load factor", "uniform", "distribute", "resize", "rehash"]]
+      ] },
+    { t: 2,
+      q: `The load factor of a hash table has risen to 0.9 and lookups are slowing down. What is happening, and what would you do about it?`,
+      h: `What do nearly-full buckets mean for chains and probe sequences? Then think about what the table should do before it gets that full.`,
+      m: `At load factor 0.9, almost every bucket is occupied, so collisions are frequent: chaining produces long lists and open addressing produces long probe clusters, pushing lookup cost toward O(n). The standard fix is to resize the table — typically doubling the capacity — and rehash every existing key into the new table, which restores a low load factor (commonly kept below 0.75). You can also improve the hash function to distribute keys more uniformly and reduce clustering.`,
+      k: [
+        ["High load factor means many collisions", ["collision", "long chain", "cluster", "probe", "occupied", "load factor"]],
+        ["Lookup degrades toward O(n)", ["o(n)", "slow", "degrade", "linear", "longer chains"]],
+        ["Resize or double the capacity", ["resize", "double", "grow", "new table", "bigger"]],
+        ["Rehash all existing keys", ["rehash", "re-insert", "reinsert", "recompute hashes", "move keys"]],
+        ["Keep load factor below its threshold", ["0.75", "threshold", "below", "load factor"]],
+        ["Better hash function", ["hash function", "uniform", "distribute", "better hash"]]
+      ] },
+    { t: 3,
+      q: `Why are hash table operations O(1) only on average? Describe an adversarial situation and how a hash table implementation defends against it.`,
+      h: `What is the worst case when every key collides? Now imagine an attacker who knows the hash function.`,
+      m: `O(1) is average-case and assumes the hash function spreads keys evenly; in the worst case all keys collide into one bucket, making lookup O(n) — or O(log n) if buckets are trees. An adversary who knows a deterministic hash function can craft keys that collide, a hash flooding attack. Defenses include randomized hashing with a per-process random seed, universal or cryptographic hash functions, resizing, and replacing long chains with balanced trees (Java's HashMap does this above a threshold).`,
+      k: [
+        ["Average case versus worst case", ["average", "average case", "worst case"]],
+        ["All keys collide into one bucket: O(n)", ["all keys", "same bucket", "one bucket", "o(n)", "collide"]],
+        ["Adversarial crafted keys or hash flooding", ["adversarial", "attacker", "crafted", "hash flooding", "denial"]],
+        ["Randomized hashing or seed", ["random", "seed", "randomized", "universal"]],
+        ["Balanced trees in buckets", ["tree", "balanced", "red-black", "java", "treemap"]],
+        ["Good hash function", ["hash function", "cryptographic", "uniform"]]
+      ] }
+  ] },
+  { name: "Recursion", questions: [
+    { t: 1,
+      q: `What is recursion, and what two components must every recursive function have to avoid running forever?`,
+      h: `One part stops the calls; the other makes the problem smaller on the way there.`,
+      m: `Recursion is when a function solves a problem by calling itself on smaller versions of the same problem. Every recursive function needs a base case that stops the recursion, and a recursive step that moves the input strictly closer to that base case. Without a base case, or with a step that never reaches it, the calls keep piling up until the stack overflows.`,
+      k: [
+        ["A function that calls itself", ["calls itself", "call itself", "self", "calls the same function"]],
+        ["Base case stops the recursion", ["base case", "stopping condition", "terminates", "stop"]],
+        ["Recursive step shrinks the problem", ["smaller", "toward the base", "towards the base", "reduce", "simpler", "subproblem"]],
+        ["Without it, stack overflow", ["stack overflow", "infinite", "never terminates", "overflow", "crash"]]
+      ] },
+    { t: 2,
+      q: `Compare iterative and recursive implementations of factorial or Fibonacci. What are the trade-offs in time, memory, and clarity?`,
+      h: `Count the call-stack frames as well as the operations. What happens to naive Fibonacci when the same subproblems repeat?`,
+      m: `An iterative factorial runs in O(n) time and O(1) extra space, while the recursive version is also O(n) time but uses O(n) call-stack space and can overflow for large n; the recursive version reads closely to the mathematical definition. Naive recursive Fibonacci is far worse — O(2^n) time because it recomputes overlapping subproblems — while the iterative version is O(n). Memoization brings recursive Fibonacci back to O(n) time at O(n) memory. Choose recursion for naturally recursive structures like trees, and iteration for tight loops and deep inputs.`,
+      k: [
+        ["Same O(n) time for factorial", ["o(n)", "linear", "time"]],
+        ["Recursive version uses O(n) call-stack space", ["stack", "memory", "o(n) space", "call overhead", "stack frame"]],
+        ["Stack overflow on deep recursion", ["overflow", "depth", "deep", "large n"]],
+        ["Naive Fibonacci is O(2^n) due to overlap", ["fibonacci", "o(2^n)", "exponential", "overlapping", "repeated", "recomputes"]],
+        ["Memoization removes repeated work", ["memo", "memoization", "cache"]],
+        ["Clarity versus overhead and depth", ["clarity", "readable", "elegant", "iterative", "overhead"]]
+      ] },
+    { t: 3,
+      q: `A recursive function works in your tests but crashes with a stack overflow on large inputs. Explain why, and name two fixes that keep the logic recursive or avoid the depth.`,
+      h: `Each call takes a fixed-size frame on a limited stack. Think about depth proportional to input, and how to cut depth or avoid frames.`,
+      m: `Each recursive call consumes a stack frame on a call stack of fixed size, so a recursion depth proportional to the input eventually overflows — usually on a larger input or a degenerate case than you tested. Fixes: reduce depth by using a balanced divide-and-conquer split or memoization so subproblems are not recomputed (depth can stay logarithmic); or use tail recursion where the call is the last action (some compilers reuse the frame, though JavaScript engines do not guarantee it); or convert the recursion to an explicit stack or loop. Raising the stack limit only delays the failure.`,
+      k: [
+        ["One stack frame per call, limited stack size", ["stack frame", "each call", "stack size", "limit", "call stack"]],
+        ["Depth grows with input or degenerate input", ["depth", "linear depth", "large input", "degenerate", "deep recursion"]],
+        ["Tail recursion or tail-call optimization", ["tail recursion", "tail call", "tail-call"]],
+        ["Convert to explicit stack or loop", ["explicit stack", "iterative", "loop", "convert"]],
+        ["Memoization or balanced split reduces depth", ["memo", "balanced", "divide and conquer", "log depth", "logarithmic depth"]],
+        ["Raising the limit only delays it", ["increase stack", "raise the limit", "delay", "not fix"]]
+      ] }
+  ] }
+);
+RAW_BANK["Operating Systems"] = [
+  { name: "Processes & Threads", questions: [
+    { t: 1,
+      q: `What is a process, and what is a thread? How do threads within the same process differ from separate processes?`,
+      h: `Think about a program in execution versus a unit of execution inside it, and which resources are shared.`,
+      m: `A process is a program in execution with its own address space, program counter, registers, and resources such as open files. A thread is the smallest unit of CPU scheduling within a process: threads of the same process share the code, data, and open files, but each thread has its own program counter, registers, and stack. Creating a thread is cheaper than creating a process, but a crash in one thread can bring down the whole process.`,
+      k: [
+        ["Process is a program in execution with resources", ["program in execution", "executing program", "address space", "resources", "running program"]],
+        ["Own address space", ["address space", "memory"]],
+        ["Thread is a unit of execution within a process", ["thread", "smallest unit", "unit of execution", "scheduling"]],
+        ["Threads share code, data, and files", ["share", "shared", "code", "data", "files", "common memory"]],
+        ["Each thread has its own stack, registers, program counter", ["stack", "registers", "program counter", "own stack"]],
+        ["Threads are cheaper; crash risk", ["cheaper", "faster", "context switch", "crash"]]
+      ] },
+    { t: 2,
+      q: `A web server handles many simultaneous requests. Would you use one process per request, one thread per request, or an event loop? Discuss the trade-offs.`,
+      h: `Compare isolation and safety against memory cost and shared-state complexity, and ask what blocks an event loop.`,
+      m: `One thread per request keeps requests sharing memory and is cheap to create, but blocking I/O in any thread can exhaust threads and shared state needs synchronization; one process per request gives isolation and safety (a crash only kills one request) at the cost of more memory, slower creation and context switches, and harder inter-process communication. An event loop with non-blocking I/O uses one or a few threads and handles many idle connections with few resources, but long CPU-bound work blocks the entire loop. In practice a thread pool or pre-forked process pool balances these.`,
+      k: [
+        ["Thread per request is cheap but blocking and needs synchronization", ["thread per request", "thread pool", "shared", "synchroniz", "blocking"]],
+        ["Process per request gives isolation at a memory overhead", ["process per request", "isolation", "crash", "overhead", "memory"]],
+        ["Event loop uses non-blocking I/O", ["event loop", "non-blocking", "nonblocking", "async", "i/o"]],
+        ["CPU-bound work blocks the event loop", ["cpu-bound", "cpu bound", "worker", "pool", "block"]],
+        ["Trade-offs: memory, context switch, IPC", ["context switch", "ipc", "memory", "overhead", "trade-off"]]
+      ] },
+    { t: 3,
+      q: `What happens exactly when a context switch occurs between two processes, and why does it count as overhead?`,
+      h: `What state has to be saved and restored, and what user work is being done while the kernel switches?`,
+      m: `A context switch saves the current process's CPU state — program counter, registers, and memory-management information such as the page-table base — into its process control block (PCB), then the scheduler picks the next process and restores its state from its PCB, including switching page tables (and often flushing the TLB). The kernel is running on behalf of neither user process during this, so no useful user work is done, and the CPU caches and TLB become cold, adding latency. That is why switches are pure overhead and schedulers prefer coarse time slices.`,
+      k: [
+        ["Save current state into its PCB", ["save", "pcb", "process control block", "program counter", "registers"]],
+        ["Restore the next process's state", ["restore", "load", "next process", "resume"]],
+        ["Page table, TLB, and cache effects", ["page table", "tlb", "flush", "cache"]],
+        ["Kernel mode: no useful user work", ["kernel", "overhead", "no useful work", "time", "useful work"]],
+        ["Time-slice granularity", ["time slice", "time quantum", "quantum", "granularity", "too small"]]
+      ] }
+  ] },
+  { name: "CPU Scheduling", questions: [
+    { t: 1,
+      q: `What is the difference between preemptive and non-preemptive CPU scheduling?`,
+      h: `Can the operating system take the CPU back from a running process before it finishes or blocks?`,
+      m: `In non-preemptive scheduling, once the CPU is given to a process it keeps it until it terminates or blocks for I/O. In preemptive scheduling, the operating system can interrupt a running process — on a timer tick or when a higher-priority process arrives — and move the CPU to another process. Preemptive scheduling gives better responsiveness and fairness, but requires mechanisms to save state and handle shared-data races.`,
+      k: [
+        ["Non-preemptive runs until it finishes or blocks", ["non-preemptive", "nonpreemptive", "non preemptive", "until it finishes", "until it blocks", "runs to completion"]],
+        ["Preemptive: the OS can interrupt and take the CPU back", ["preemptive", "interrupt", "take the cpu", "preempt", "take back"]],
+        ["Better responsiveness and fairness", ["responsive", "fairness", "interactivity", "fair"]],
+        ["Timer tick or higher-priority arrival", ["timer", "time quantum", "higher priority", "clock"]],
+        ["Requires state saving and race handling", ["overhead", "save state", "context switch", "race"]]
+      ] },
+    { t: 2,
+      q: `Compare FCFS, SJF, and Round Robin scheduling. Which would you pick for a time-shared interactive system, and why?`,
+      h: `One suffers the convoy effect, one minimizes average waiting time but starves long jobs, and one rotates with a time slice.`,
+      m: `FCFS runs processes in arrival order: simple, but a long job at the front blocks everyone behind it (the convoy effect), and average waiting time is often poor. SJF picks the shortest job next, giving the minimum average waiting time but risking starvation of long jobs and needing burst-time estimates. Round Robin gives each process a fixed time slice in a rotating queue, so every process gets frequent CPU time; it is the natural choice for a time-shared interactive system because it is fair and responsive, though the quantum must balance overhead against latency.`,
+      k: [
+        ["FCFS and the convoy effect", ["fcfs", "first come", "convoy", "long job blocks", "arrival order"]],
+        ["SJF minimizes average wait but starves long jobs", ["sjf", "shortest job", "minimum average", "starvation", "burst estimate"]],
+        ["Round Robin uses a time slice", ["round robin", "time slice", "quantum", "rotating", "rotation"]],
+        ["Fairness and responsiveness for interactive use", ["fair", "responsive", "interactive", "time-shared", "time shared"]],
+        ["Quantum trade-off: overhead vs latency", ["quantum", "overhead", "context switch", "too small", "too large"]]
+      ] },
+    { t: 3,
+      q: `A scheduler gives every process a very small time quantum (1 ms) on an interactive server. What goes wrong, and how does the choice of quantum affect waiting time and CPU efficiency?`,
+      h: `Compare the cost of a context switch with the length of the slice. What happens if the slice is only a little larger than the switch?`,
+      m: `With a 1 ms quantum, most CPU time is spent performing context switches rather than useful work: if a switch costs tens of microseconds, overhead becomes a noticeable share of every slice and CPU utilization drops. Waiting time also increases because every process needs many more turns to finish. A larger quantum amortizes switch cost and improves throughput but hurts response time and fairness for interactive users, making Round Robin behave more like FCFS. The rule of thumb is to keep the quantum much larger than the context-switch time — typically 10–100 ms.`,
+      k: [
+        ["Context-switch overhead lowers utilization", ["overhead", "context switch", "utilization", "spent switching", "wasted"]],
+        ["Waiting time rises: more turns per process", ["waiting time", "turns", "many rounds", "throughput"]],
+        ["A larger quantum hurts response time and fairness", ["larger", "response time", "interactive", "fairness", "fcfs"]],
+        ["Quantum should be much larger than switch time", ["much larger", "10-100", "10–100", "rule of thumb", "amortize"]]
+      ] }
+  ] },
+  { name: "Deadlock", questions: [
+    { t: 1,
+      q: `What is a deadlock, and what four conditions must all hold for one to occur?`,
+      h: `The Coffman conditions: think about who holds a resource, what they wait for while holding it, whether it can be taken away, and what shape the waiting forms.`,
+      m: `A deadlock is a situation where a set of processes are each waiting for a resource held by another process in the set, so none can ever proceed. Four conditions — Coffman's conditions — must all hold simultaneously: mutual exclusion (a resource is held by only one process at a time), hold and wait (a process holds one resource while waiting for another), no preemption (resources cannot be forcibly taken away), and circular wait (a cycle of processes each waiting for the next one's resource).`,
+      k: [
+        ["Processes wait on resources held by each other", ["waiting", "each other", "held by another", "never proceed", "circular"]],
+        ["Mutual exclusion", ["mutual exclusion", "one at a time", "exclusive"]],
+        ["Hold and wait", ["hold and wait", "holds while waiting", "holds a resource"]],
+        ["No preemption", ["no preemption", "cannot be taken", "not preempted", "no preemption"]],
+        ["Circular wait", ["circular wait", "cycle", "circle"]]
+      ] },
+    { t: 2,
+      q: `How does the Banker's algorithm avoid deadlock? Explain the difference between deadlock avoidance and deadlock prevention.`,
+      h: `It pretends to grant a request and checks whether the system is still safe. Prevention instead removes one of the four conditions.`,
+      m: `The Banker's algorithm is a deadlock-avoidance method: before granting a resource request, it pretends to allocate it and checks whether the system remains in a safe state — whether there is still a sequence in which every process can get its remaining maximum needs, finish, and release its resources. If yes, the request is granted; otherwise the process waits. Avoidance uses advance knowledge to never enter an unsafe state, while prevention removes one of the four Coffman conditions structurally (for example, request all resources at once or impose a global ordering on resources). Avoidance is more flexible but needs maximum-claim information and has runtime cost.`,
+      k: [
+        ["Banker's checks for a safe state before granting", ["banker", "safe state", "before granting", "pretend", "safety check", "simulate"]],
+        ["Safe sequence where all can finish and release", ["sequence", "finish", "release", "safe sequence", "remaining needs"]],
+        ["Avoidance versus prevention definitions", ["avoidance", "prevention"]],
+        ["Prevention breaks one Coffman condition", ["break", "one condition", "ordering", "request all at once", "remove"]],
+        ["Avoidance needs maximum claims and adds runtime cost", ["maximum", "claim", "advance", "known", "cost"]]
+      ] },
+    { t: 3,
+      q: `Give a concrete dining-philosophers scenario that leads to deadlock, and one simple rule that prevents it without removing all concurrency.`,
+      h: `What happens if all five pick up their left fork simultaneously? How can a global ordering break the circle?`,
+      m: `If all five philosophers pick up their left fork at the same time, each holds one fork and waits forever for the right fork held by the neighbor — a circular wait with hold-and-wait, so deadlock occurs. A simple fix is to impose a global ordering on resources: let the last philosopher pick up the right fork first (or require that one philosopher picks up forks in the opposite order), which breaks circular wait. Other fixes are a waiter or a mutex that limits how many can eat at once (for example, at most four), or a try-lock protocol that releases held forks on failure.`,
+      k: [
+        ["All hold the left fork and wait for the right", ["left fork", "right fork", "all pick up", "circular wait", "cycle"]],
+        ["Break circular wait by ordering forks", ["ordering", "order", "right first", "break", "circular", "opposite"]],
+        ["Waiter or limit the number eating", ["waiter", "at most four", "4 philosophers", "limit", "semaphore", "mutex"]],
+        ["Try-lock or back off on failure", ["trylock", "try-lock", "release", "back off", "give up"]]
+      ] }
+  ] }
+];
+RAW_BANK["Operating Systems"].push(
+  { name: "Memory & Virtual Memory", questions: [
+    { t: 1,
+      q: `What is virtual memory, and what problem does it solve for processes?`,
+      h: `Each process thinks it owns a large private address space. Think about isolation, relocation, and programs bigger than RAM.`,
+      m: `Virtual memory gives each process the illusion of a large, private, contiguous address space that is mapped by the MMU and page tables to physical frames in RAM or to disk. It isolates processes from each other, allows programs larger than physical memory to run by paging unused pages out to disk, and simplifies memory allocation because each process sees the same layout regardless of where physical memory puts it.`,
+      k: [
+        ["Illusion of a large private address space", ["virtual address", "illusion", "private", "address space", "contiguous"]],
+        ["Mapped via page tables and the MMU", ["page table", "mmu", "map", "physical", "frame"]],
+        ["Isolation and protection", ["isolate", "isolation", "protect", "security"]],
+        ["Programs can exceed RAM via paging to disk", ["disk", "swap", "larger than", "paging", "page out"]],
+        ["Simplifies allocation and relocation", ["relocat", "allocation", "simplify", "simpler"]]
+      ] },
+    { t: 2,
+      q: `A program shows frequent page faults and its performance collapses when memory is nearly full. What is thrashing, and how would you prevent it?`,
+      h: `The pages a process is actively using do not fit in its frames. What does the OS need to adjust?`,
+      m: `Thrashing is when a process, or the whole system, spends more time paging pages in and out than executing instructions: when the frames allocated to a process are smaller than its working set, it constantly evicts pages it will need again, causing repeated page faults and disk I/O. To prevent it, give each process its working-set estimate, reduce the degree of multiprogramming by swapping out some processes to free frames, or add memory. A local replacement policy per process also stops one process from wiping another's pages.`,
+      k: [
+        ["Spends more time paging than executing", ["thrashing", "page fault", "paging", "disk i/o", "swapping"]],
+        ["Working set larger than allocated frames", ["working set", "frames", "too few", "allocate", "not enough frames"]],
+        ["Reduce multiprogramming or swap out processes", ["reduce", "multiprogramming", "swap out", "suspend", "fewer processes"]],
+        ["Working-set or local page replacement", ["working set", "replacement", "lru", "local"]],
+        ["Add memory or tune policy", ["more memory", "add memory", "global", "local"]]
+      ] },
+    { t: 3,
+      q: `Why is page size a trade-off between internal fragmentation and page-table size or disk I/O? Give one argument for larger pages and one for smaller pages.`,
+      h: `The last page of an allocation is only partly used. Now count how many page-table entries and faults a fixed program needs with large versus small pages.`,
+      m: `With a fixed page size, a process's last page is only partly used, so internal fragmentation averages half a page per segment; larger pages increase this waste for small data but produce fewer pages overall, meaning smaller page tables and fewer faults per megabyte (better TLB reach and disk efficiency). Smaller pages reduce internal fragmentation and waste less on small or sparse objects, but the page table needs more entries, and each fault transfers less data so disk efficiency is lower. Operating systems therefore pick a middle size — typically 4 KB — suited to common allocation sizes and disk blocks.`,
+      k: [
+        ["Internal fragmentation in the partly used last page", ["internal fragmentation", "last page", "waste", "partly used", "half a page"]],
+        ["Larger pages mean fewer entries and smaller tables", ["larger", "fewer entries", "page table smaller", "fewer pages"]],
+        ["TLB reach and disk I/O efficiency", ["tlb", "reach", "disk i/o", "efficient", "fewer faults"]],
+        ["Smaller pages cut fragmentation but need more entries", ["smaller", "fine-grained", "less waste", "more entries", "table size"]],
+        ["Typical 4 KB middle ground", ["4 kb", "4kb", "middle", "typical"]]
+      ] }
+  ] },
+  { name: "Synchronization", questions: [
+    { t: 1,
+      q: `What is a race condition, and what is a critical section?`,
+      h: `The result depends on timing when two threads touch shared data. Which part of the code needs protection?`,
+      m: `A race condition occurs when two or more processes or threads access shared data concurrently and the result depends on the timing or interleaving of their execution, often producing corrupted or inconsistent values. The critical section is the part of a process's code that accesses that shared data; it must be protected so only one process executes it at a time, which requires mutual exclusion, progress, and bounded waiting.`,
+      k: [
+        ["Shared data and timing-dependent result", ["race condition", "shared", "timing", "interleaving", "depends on"]],
+        ["Concurrent access", ["concurrent", "simultaneously", "threads", "processes"]],
+        ["Critical section: code accessing shared data", ["critical section", "shared data", "code"]],
+        ["Mutual exclusion: one at a time", ["mutual exclusion", "one at a time", "protect", "exclusive"]],
+        ["Progress and bounded waiting", ["progress", "bounded waiting", "entry", "exit"]]
+      ] },
+    { t: 2,
+      q: `Compare a mutex and a semaphore. When would you use a binary semaphore versus a counting semaphore?`,
+      h: `One has an owner and lock/unlock; the other is a counter with wait and signal. What does each count?`,
+      m: `A mutex is a mutual-exclusion lock with ownership: the thread that locks it must unlock it, and it allows only one thread into the critical section. A semaphore is a counter with wait (P) and signal (V) operations: a binary semaphore takes values 0 or 1 and works like a lock but without ownership — one thread can wait while another signals — which makes it useful for signaling between threads. A counting semaphore starts at N and lets up to N threads acquire it, which is ideal for managing N identical resources such as buffer slots or database connections.`,
+      k: [
+        ["Mutex has ownership and lock/unlock", ["mutex", "lock", "unlock", "owner", "ownership"]],
+        ["Semaphore is a counter with wait/signal", ["semaphore", "counter", "wait", "signal", "p", "v", "down", "up"]],
+        ["Binary semaphore (0/1) for signaling", ["binary", "0 or 1", "signaling", "signal"]],
+        ["Counting semaphore for N identical resources", ["counting", "n resources", "pool", "buffer slots", "connections"]],
+        ["Key difference: ownership versus signaling", ["ownership", "signaling", "thread that locks"]]
+      ] },
+    { t: 3,
+      q: `Why can a busy-waiting spinlock be a bad choice on a single-core machine, and when is it actually better than blocking?`,
+      h: `While one thread spins, who else needs the CPU? And what is the cost of putting a thread to sleep?`,
+      m: `On a single-core machine, a thread spinning on a lock while the lock-holder is ready to run steals CPU cycles from the holder itself, delaying the release, so busy waiting can hurt progress. Blocking is better there because the waiting thread sleeps and yields the CPU. Spinlocks are preferable on multiprocessor systems for very short critical sections where the holder is running concurrently on another core, because the cost of blocking and a context switch exceeds a few spin cycles, and they avoid scheduler overhead inside the kernel.`,
+      k: [
+        ["Spinning steals CPU from the lock-holder on one core", ["spin", "busy wait", "busy-wait", "wasted cpu", "single core", "wastes", "steals"]],
+        ["Blocking sleeps and yields the CPU", ["block", "sleep", "yield", "scheduler"]],
+        ["Multicore and short critical sections favor spinning", ["multicore", "multiprocessor", "short", "another core", "context switch"]],
+        ["Spin wins when switch cost exceeds wait", ["cheaper", "context switch", "few cycles", "overhead", "lower latency"]],
+        ["Kernel or low-latency contexts", ["kernel", "priority inversion", "low latency", "interrupt"]]
+      ] }
+  ] }
+);
+RAW_BANK["DBMS"] = [
+  { name: "Normalization", questions: [
+    { t: 1,
+      q: `What is normalization in a database? What problem does it solve?`,
+      h: `Think about duplicated data and what can go wrong when you update, insert, or delete a row.`,
+      m: `Normalization is the process of organizing a database into tables and columns so that data dependencies are enforced by design, reducing redundancy and preventing update, insertion, and deletion anomalies. It works by decomposing large tables into smaller related ones linked by keys, following a series of normal forms (1NF, 2NF, 3NF, BCNF).`,
+      k: [
+        ["Reduces redundancy", ["redundan", "duplication", "duplicate", "repeated"]],
+        ["Prevents update, insertion, and deletion anomalies", ["anomaly", "anomalies", "update", "insertion", "deletion", "inconsistent"]],
+        ["Decomposes into related tables with keys", ["decompose", "split", "tables", "keys", "relationship"]],
+        ["Normal forms: 1NF, 2NF, 3NF, BCNF", ["1nf", "2nf", "3nf", "bcnf", "normal form"]],
+        ["Functional dependencies", ["functional dependency", "dependencies", "dependency"]]
+      ] },
+    { t: 2,
+      q: `What is the difference between 2NF and 3NF? Give a small example of a table that violates 3NF.`,
+      h: `2NF is about partial dependency on a composite key; 3NF is about one non-key attribute depending on another non-key attribute.`,
+      m: `2NF requires 1NF plus that no non-key attribute is partially dependent on a candidate key — that is, no attribute depends on only part of a composite key. 3NF is stronger: no non-key attribute may transitively depend on a key, meaning a non-key attribute cannot depend on another non-key attribute. For example, in a Student table (StudentID, CourseID, Instructor), Instructor depends on CourseID, not directly on the full key; that transitive dependency violates 3NF and the table should be split into a separate Course–Instructor table.`,
+      k: [
+        ["2NF removes partial dependency on a composite key", ["2nf", "partial", "part of the key", "part of a composite", "composite key"]],
+        ["3NF removes transitive dependency", ["3nf", "transitive"]],
+        ["Non-key attribute depending on another non-key attribute", ["non-key", "non key", "depends on another"]],
+        ["Example: instructor depends on course", ["instructor", "courseid", "course", "student", "example"]],
+        ["Decompose into a separate table", ["split", "separate", "table", "decompose"]]
+      ] },
+    { t: 3,
+      q: `Is normalization always better? Explain why a reporting team might deliberately denormalize a database and what that costs them.`,
+      h: `Think about read-heavy analytics that would otherwise need many joins, and what happens to duplicated values when something changes.`,
+      m: `No — normalization optimizes for consistency and low redundancy, but it multiplies tables and requires joins. A reporting team may denormalize (store pre-joined or duplicated values, summary columns, or star-schema facts) to avoid expensive joins and speed up read-heavy analytics. The cost is redundancy again: duplicated data can drift out of sync, updates must touch multiple places or be handled by application logic, and storage increases. Denormalization is therefore a conscious trade-off, usually paired with batch refresh or change-data-capture to keep copies consistent.`,
+      k: [
+        ["Not always: it depends on the read/write workload", ["not always", "depends", "read-heavy", "analytics", "reporting", "trade-off"]],
+        ["Denormalize to avoid joins and speed reads", ["denormal", "join", "faster", "speed", "read performance"]],
+        ["Redundancy and storage cost", ["redundan", "duplicate", "storage", "cost"]],
+        ["Risk of data drift and anomalies", ["inconsistent", "out of sync", "drift", "update", "anomal"]],
+        ["Controlled refresh via batch or CDC", ["batch", "refresh", "change data capture", "cdc", "application", "trigger"]]
+      ] }
+  ] },
+  { name: "Keys & Constraints", questions: [
+    { t: 1,
+      q: `What is the difference between a primary key, a candidate key, and a foreign key?`,
+      h: `One identifies a row uniquely, one is an option for that role, and one points to another table.`,
+      m: `A candidate key is any minimal set of attributes that uniquely identifies a row; a primary key is the candidate key chosen as the table's main identifier, and it must be unique and NOT NULL. A foreign key is an attribute (or set of attributes) in one table that references a primary or candidate key of another table, enforcing referential integrity: its values must exist in the referenced table or be null.`,
+      k: [
+        ["Candidate key uniquely identifies a row and is minimal", ["candidate key", "unique", "identify", "minimal"]],
+        ["Primary key is the chosen candidate key, unique and not null", ["primary key", "chosen", "unique", "not null", "identifier"]],
+        ["Foreign key references another table", ["foreign key", "references", "another table", "parent"]],
+        ["Referential integrity", ["referential integrity", "must exist", "valid", "null"]],
+        ["Uniqueness constraints", ["uniqueness", "unique constraint"]]
+      ] },
+    { t: 2,
+      q: `Why would you choose a surrogate key (for example, an auto-increment ID) over a natural key such as an email address as a primary key?`,
+      h: `What happens if a user changes their email? How wide is an integer compared with an email string in every index and foreign key?`,
+      m: `A surrogate key is a system-generated value with no business meaning, while a natural key comes from the data, like an email. Surrogate keys are preferred because natural keys can change (users change emails), can be long variable strings that bloat indexes and every foreign key, and are sometimes not truly unique or are reused. A stable, narrow integer key keeps indexes and joins compact, and the business uniqueness rule on email can still be enforced with a separate UNIQUE constraint.`,
+      k: [
+        ["Surrogate is auto-generated with no business meaning", ["surrogate", "auto-increment", "auto increment", "generated", "uuid", "meaningless"]],
+        ["Natural keys can change or be reused", ["natural key", "email", "changes", "reuse", "reassigned"]],
+        ["Narrow stable key keeps indexes and foreign keys compact", ["narrow", "integer", "compact", "index", "join", "foreign key"]],
+        ["Business uniqueness still enforced separately", ["unique constraint", "separately", "still enforce", "unique"]],
+        ["Practical privacy or uniqueness concerns", ["privacy", "not unique", "practical", "reuse"]]
+      ] },
+    { t: 3,
+      q: `A table has a composite primary key (student_id, course_id). Can another table's foreign key reference only the student_id column? What rule does SQL enforce here?`,
+      h: `A foreign key has to point at something that uniquely identifies a row. Is student_id alone unique in that table?`,
+      m: `No. A foreign key must match the columns of a candidate key — the primary key or a UNIQUE constraint — in the referenced table in full and in the same column order; referencing only part of a composite primary key is rejected because that subset does not uniquely identify a row. To reference just student_id, you would add a UNIQUE constraint on student_id alone, or reference another table where it is the key. SQL also enforces that the foreign-key column types match and that the referenced columns are indexed.`,
+      k: [
+        ["No: it must match the whole candidate key", ["no", "whole", "entire", "full", "candidate key", "must match"]],
+        ["Need a UNIQUE constraint on the subset", ["unique", "separate", "subset", "one column", "unique constraint"]],
+        ["Referential integrity requires unique identification", ["referential integrity", "identify", "not unique", "cannot"]],
+        ["Matching types and indexed columns", ["type", "index", "same", "columns"]]
+      ] }
+  ] }
+];
+RAW_BANK["DBMS"].push(
+  { name: "SQL Joins & Queries", questions: [
+    { t: 1,
+      q: `What is the difference between INNER JOIN and LEFT JOIN? Which rows appear in each result?`,
+      h: `One keeps only matched pairs; the other keeps every row from the table on the left, even when there is no match.`,
+      m: `INNER JOIN returns only rows where the join condition matches in both tables. LEFT (outer) JOIN returns all rows from the left table, and for left rows with no match it fills the right-side columns with NULL. So LEFT JOIN keeps unmatched left rows while INNER JOIN drops them.`,
+      k: [
+        ["INNER JOIN keeps only matching rows from both", ["inner", "matching rows", "both tables", "only matches"]],
+        ["LEFT JOIN keeps all rows from the left table", ["left join", "all rows left", "outer", "left side", "all rows from the left"]],
+        ["Missing right side becomes NULL", ["null", "unmatched", "no match", "padding"]],
+        ["Result set example", ["example", "rows", "result"]]
+      ] },
+    { t: 2,
+      q: `You write SELECT … FROM A JOIN B then JOIN C and get duplicate rows. What are the likely causes, and how do you fix it?`,
+      h: `Check the cardinality of each join: does one key in A match several rows in B or C? Are you joining on a non-unique column?`,
+      m: `Duplicate rows usually mean the join is one-to-many or many-to-many: a key in A matches several rows in B (or a many-to-many bridge joins again to C), multiplying the result. Other causes are joining on a non-unique column such as name instead of id, or a missing join condition that produces a cartesian product. Fix it by joining on unique keys, checking table counts and keys first, using the correct bridge table, or using EXISTS or aggregation (or DISTINCT if duplicates are truly unwanted) to collapse rows rather than blindly adding DISTINCT.`,
+      k: [
+        ["One-to-many or many-to-many fan-out", ["one-to-many", "many-to-many", "multiple matches", "fan-out", "multiplies", "one to many"]],
+        ["Joining on a non-unique column", ["non-unique", "not unique", "wrong column", "name instead of id"]],
+        ["Missing condition causes a cartesian product", ["cartesian", "missing condition", "cross join"]],
+        ["Fix with unique keys or the correct bridge table", ["unique key", "bridge", "correct relationship", "primary key"]],
+        ["Diagnose with counts, aggregation, or EXISTS", ["distinct", "group by", "count", "exists", "diagnose"]]
+      ] },
+    { t: 3,
+      q: `Why does adding WHERE B.status = 'active' to a LEFT JOIN often turn it into an INNER JOIN? Where must the condition go to preserve the outer join?`,
+      h: `Unmatched left rows have NULL in every B column. What does comparing NULL to 'active' evaluate to?`,
+      m: `In a LEFT JOIN, unmatched left rows get NULL for all B columns. A predicate in WHERE that requires B.status = 'active' rejects those NULL rows (NULL = 'active' is unknown), so unmatched and inactive rows disappear — the effect is the same as an INNER JOIN; any WHERE condition on a B column that rejects NULL does this. To keep all left rows while matching only active B rows, put the condition in the ON clause: LEFT JOIN B ON A.id = B.a_id AND B.status = 'active'. Then non-matching left rows remain with NULLs. A condition that filters only the left table belongs in WHERE.`,
+      k: [
+        ["WHERE filters out NULL unmatched rows", ["where", "null", "unmatched", "filters out"]],
+        ["Effect becomes the same as INNER JOIN", ["inner join", "effect", "same as inner", "turns into"]],
+        ["Put the right-table condition in the ON clause", ["on clause", "in the on", "on a.id", "join condition"]],
+        ["Left-table filters stay in WHERE", ["left table", "where", "belongs"]],
+        ["NULL comparison is unknown", ["unknown", "null =", "three-valued", "not true"]]
+      ] }
+  ] },
+  { name: "Transactions & ACID", questions: [
+    { t: 1,
+      q: `What does ACID stand for, and what does each property guarantee?`,
+      h: `Atomicity, Consistency, Isolation, Durability — say in one line what each protects against.`,
+      m: `ACID describes transaction guarantees. Atomicity: all statements in a transaction commit or none do (all-or-nothing). Consistency: a transaction takes the database from one valid state to another, respecting constraints. Isolation: concurrent transactions do not interfere and each behaves as if it ran alone at some isolation level. Durability: once committed, changes survive system failures, usually through logs and flushing to disk.`,
+      k: [
+        ["Atomicity: all-or-nothing", ["atomicity", "all or nothing", "all-or-nothing", "rollback", "either"]],
+        ["Consistency: valid state and constraints", ["consistency", "valid state", "constraints", "integrity"]],
+        ["Isolation: concurrent transactions do not interfere", ["isolation", "concurrent", "independently", "as if alone"]],
+        ["Durability: survives failure via logs", ["durability", "survive", "crash", "power failure", "durable", "logs", "wal"]],
+        ["All four named", ["acid", "atomicity", "consistency", "isolation", "durability"]]
+      ] },
+    { t: 2,
+      q: `Explain the difference between a dirty read, a non-repeatable read, and a phantom read, and how isolation levels address them.`,
+      h: `One reads uncommitted data, one reads the same row twice and gets different values, one re-runs a range query and sees new rows.`,
+      m: `A dirty read is reading data written by another uncommitted transaction, which may roll back. A non-repeatable read is reading the same row twice and getting different values because another committed transaction updated it. A phantom read is re-running a range query and seeing new rows inserted by another transaction. READ COMMITTED prevents dirty reads; REPEATABLE READ prevents non-repeatable reads; SERIALIZABLE prevents phantoms too, often through range locks or snapshot isolation; READ UNCOMMITTED allows all three.`,
+      k: [
+        ["Dirty read: reading uncommitted data", ["dirty", "uncommitted", "not committed", "rollback"]],
+        ["Non-repeatable read: the same row changes", ["non-repeatable", "non repeatable", "same row", "twice", "different value", "updated"]],
+        ["Phantom read: new rows appear in a range", ["phantom", "new rows", "range", "insert", "count"]],
+        ["Isolation levels map to the anomalies", ["read committed", "repeatable read", "serializable", "read uncommitted"]],
+        ["Locks or MVCC snapshots", ["lock", "mvcc", "snapshot"]]
+      ] },
+    { t: 3,
+      q: `A transaction transfers money between two accounts. Why must the two UPDATEs be wrapped in a transaction, and what anomaly could occur without one?`,
+      h: `What happens if the system fails between the debit and the credit? What could a concurrent reader see halfway through?`,
+      m: `Without a transaction, the two UPDATEs are separate autocommitted statements: if the system crashes or the second statement fails (for example, an overdraft constraint) after the first succeeds, money is debited from one account but never credited — the database is in an inconsistent state, violating atomicity. With a transaction, either both updates commit or both roll back. Under concurrency, isolation also prevents another transaction from reading the intermediate state and avoids lost updates or double spending.`,
+      k: [
+        ["Atomicity: all-or-nothing", ["atomic", "all or nothing", "rollback", "partial"]],
+        ["Crash or second failure leaves inconsistent data", ["crash", "failure", "inconsistency", "debited", "not credited"]],
+        ["Both updates commit or roll back together", ["commit", "rollback", "both"]],
+        ["Isolation prevents reading intermediate state and lost updates", ["isolated", "isolation", "intermediate", "lost update", "concurrent", "lock"]]
+      ] }
+  ] }
+);
+RAW_BANK["DBMS"].push(
+  { name: "Indexing", questions: [
+    { t: 1,
+      q: `What is a database index, and what is the trade-off of adding one?`,
+      h: `Think about how a book index speeds up finding a topic — and what it costs to keep the index updated every time a page changes.`,
+      m: `An index is an auxiliary data structure, usually a B-tree or a hash, on one or more columns that lets the database find matching rows without scanning the whole table, speeding up WHERE lookups, joins, and ORDER BY on those columns. The cost is extra storage and slower writes: every INSERT, UPDATE, or DELETE must also update the index. So indexes help reads but tax writes, and each index should be chosen for queries that actually run.`,
+      k: [
+        ["Auxiliary structure speeds lookups without a full scan", ["index", "b-tree", "b tree", "lookup", "speed", "without scanning", "full scan"]],
+        ["Extra storage cost", ["storage", "disk", "space", "memory"]],
+        ["Slower writes and maintenance", ["write", "insert", "update", "delete", "slower", "maintenance"]],
+        ["Trade-off between reads and writes", ["trade-off", "tradeoff", "cost", "benefit"]],
+        ["Choose indexes from real queries and selectivity", ["selectiv", "queries", "columns", "composite"]]
+      ] },
+    { t: 2,
+      q: `A query on a large table is slow even though there is an index on the column. Name three reasons the index might not be used or might not help.`,
+      h: `Think about functions applied to the column, how many rows match, composite column order, and stale statistics.`,
+      m: `The index may not help if: (1) the query applies a function or cast to the indexed column (WHERE YEAR(date) = 2024) or compares with a mismatched type, so the planner cannot use the plain index; (2) the predicate is not selective — the planner expects to read most rows, so a full scan is cheaper; (3) it is a composite index and the query does not filter on its leading column, or it uses a leading wildcard LIKE '%abc'; (4) the table is small, or statistics are stale. Rewriting the predicate as a range on the bare column, adding a matching composite index, or updating statistics fixes it.`,
+      k: [
+        ["Function, cast, or type mismatch on the column", ["function", "cast", "year(date)", "type", "mismatch", "implicit conversion"]],
+        ["Low selectivity: most rows match", ["selectiv", "most rows", "full scan", "many rows"]],
+        ["Composite leading column or wildcard LIKE", ["composite", "leading column", "prefix", "like", "wildcard"]],
+        ["Stale statistics or small table", ["statistic", "stale", "analyze", "small"]],
+        ["Rewrite the query or add a matching index", ["rewrite", "range", "composite index", "update statistics"]]
+      ] },
+    { t: 3,
+      q: `Why do composite indexes follow the 'leftmost prefix' rule, and how would an index on (last_name, first_name) behave for a query filtering only on first_name?`,
+      h: `How is a composite B-tree sorted? What can it seek to if you skip the first column?`,
+      m: `A composite B-tree index is sorted lexicographically by the first column, then the second within equal first-column values, then the third, and so on. Because entries are ordered by the leading column, the database can seek by last_name alone, or by last_name and first_name together; filtering only on first_name gives no contiguous range to seek, so the index cannot be used efficiently (most engines do not skip-scan by default). For that workload, create a separate index on (first_name) or reorder the composite index if last_name-only queries are not needed.`,
+      k: [
+        ["Sorted lexicographically by the first column, then the next", ["sorted", "lexicographic", "first column", "order", "leading"]],
+        ["Leftmost prefix is usable for a seek", ["leftmost", "prefix", "last_name", "leading", "first column"]],
+        ["First-name-only queries cannot seek efficiently", ["first_name only", "first name only", "cannot", "skip", "scan", "not used", "skip-scan"]],
+        ["Fix with a separate or reordered index", ["separate index", "reorder", "new index", "first_name", "first name"]]
+      ] }
+  ] }
+);
+RAW_BANK["Physics"] = [
+  { name: "Kinematics & Newton's Laws", questions: [
+    { t: 1,
+      q: `State Newton's second law and explain what it means physically when written as F = ma.`,
+      h: `Talk about the net force, the direction it points, and what a zero net force implies about velocity.`,
+      m: `Newton's second law says the net external force on a body equals the rate of change of its momentum, and for constant mass F = ma: acceleration is directly proportional to the net force and inversely proportional to the mass, in the direction of the net force. It is a vector equation, so it applies to each component separately, and it says nothing about the body's velocity at that instant — a zero net force means constant velocity, not necessarily rest.`,
+      k: [
+        ["Net force equals ma or the rate of change of momentum", ["net force", "f = ma", "ma", "mass times acceleration", "rate of change", "momentum"]],
+        ["Acceleration is proportional to force and inversely to mass", ["proportional", "inverse", "inversely", "mass"]],
+        ["Direction along the net force; vector equation", ["direction", "vector", "along the force", "component"]],
+        ["Zero net force means constant velocity", ["zero", "constant velocity", "not necessarily rest", "equilibrium"]],
+        ["Constant-mass assumption", ["constant mass", "momentum", "f=dp/dt"]]
+      ] },
+    { t: 2,
+      q: `A book rests on a table. Identify all the forces on the book and explain the Newton's third law pairs. Why do the normal force and gravity not cancel as an action–reaction pair?`,
+      h: `Name the pairs by the two bodies involved. An action–reaction pair always acts on two different bodies; the normal force and gravity act on the same body.`,
+      m: `The forces on the book are gravity (Earth pulling it down) and the normal force from the table pushing it up; they are equal in magnitude because the book's acceleration is zero, so the net force on the book is zero. The third-law pairs involve different bodies: gravity on the book pairs with the book pulling the Earth upward; the table pushing the book pairs with the book pushing the table downward. The normal force and gravity are not a third-law pair because they both act on the same body (the book) and come from different interactions; they happen to cancel only because the book is not accelerating.`,
+      k: [
+        ["Gravity down and normal force up", ["gravity", "weight", "downward", "normal", "upward", "up"]],
+        ["Net force is zero; they balance", ["net force", "zero", "balanced", "equilibr"]],
+        ["Third-law pairs act on different bodies", ["third law", "action", "reaction", "different bodies", "pairs"]],
+        ["Gravity pairs Earth and book; normal pairs table and book", ["earth", "table", "pushes table", "book pushes"]],
+        ["These two forces act on the same body, so they are not a pair", ["same body", "not a pair", "different interaction", "same object"]]
+      ] },
+    { t: 3,
+      q: `A passenger lurches forward when a bus brakes suddenly. Explain in terms of inertia and Newton's laws why the common phrase 'inertia threw me forward' is misleading.`,
+      h: `Is inertia a force? Compare the ground frame with the bus frame — what force, if any, pushes the passenger forward?`,
+      m: `Inertia is not a force — it is the tendency of a body to keep its state of motion; Newton's first law says the passenger continues moving forward at the bus's old speed when the bus decelerates. 'Inertia threw me forward' is misleading because no forward force acts: the bus slows beneath you, and in the bus frame your body appears to move forward; viewed from the ground frame, nothing pushes you forward. A small forward force may come from friction or leaning, but the sensation is due to the frame's deceleration.`,
+      k: [
+        ["Inertia is not a force; it resists change in motion", ["inertia", "not a force", "tendency", "resist change"]],
+        ["First law: the passenger keeps moving at the old velocity", ["first law", "keeps moving", "old speed", "continues", "constant velocity"]],
+        ["Relative frame: the bus decelerates beneath them", ["frame", "relative", "decelerat", "bus slows"]],
+        ["No forward force acts", ["no forward force", "no force", "nothing pushes", "no push"]],
+        ["Friction or ground-frame explanation", ["friction", "ground frame", "seat", "leaning"]]
+      ] }
+  ] },
+  { name: "Work, Energy & Momentum", questions: [
+    { t: 1,
+      q: `Define work and kinetic energy, and state the work–energy theorem.`,
+      h: `Work is the component of force along the displacement times the displacement. The theorem connects net work to the change in what quantity?`,
+      m: `Work is the energy transferred by a force acting through a displacement: W = F d cos θ, the component of force along the displacement times the distance, so only that component does work. Kinetic energy is the energy of motion, KE = ½mv². The work–energy theorem says the net work done on an object equals its change in kinetic energy: W_net = ΔKE.`,
+      k: [
+        ["Work is force times displacement times cos theta", ["work", "force", "displacement", "cos", "component", "parallel"]],
+        ["Kinetic energy is half m v squared", ["kinetic", "1/2 mv^2", "1/2 mv2", "half m v", "mv^2", "mv2"]],
+        ["Work–energy theorem: net work equals change in KE", ["work-energy", "work energy theorem", "net work", "change in kinetic", "delta ke"]],
+        ["Scalar quantity measured in joules", ["joule", "scalar", "energy"]]
+      ] },
+    { t: 2,
+      q: `A ball is dropped and bounces back to a lower height. Where did the energy go? Is momentum conserved in the collision with the floor?`,
+      h: `Think about deformation, heat, and sound during impact. For momentum, remember the floor is attached to the Earth.`,
+      m: `It is not lost: during impact, kinetic energy is converted into internal energy — deformation, heat, and sound in the ball and floor — so the ball rebounds with less kinetic energy and rises less; total energy is conserved, but mechanical energy is not. Momentum is conserved for the ball plus Earth system, because the floor is attached to the Earth, which gains a negligible (but nonzero) recoil velocity; if you consider only the ball, its momentum reverses, so a large external impulse from the floor acts on it.`,
+      k: [
+        ["Energy becomes heat, deformation, sound, or internal energy", ["heat", "deformation", "sound", "internal energy", "dissipat", "thermal", "converted"]],
+        ["Total energy is conserved but mechanical energy is not", ["energy conserved", "mechanical energy", "less height", "not lost", "total energy"]],
+        ["Momentum conserved for ball plus Earth system", ["earth", "system", "conserved", "recoil"]],
+        ["External impulse from the floor reverses the ball's momentum", ["impulse", "floor", "external force", "reverses"]],
+        ["Inelastic or partially elastic collision", ["elastic", "inelastic", "restitution"]]
+      ] },
+    { t: 3,
+      q: `Why can a rocket accelerate in space where there is nothing to push against? Relate it to conservation of momentum and Newton's third law.`,
+      h: `The rocket throws mass out the back. What does the exhaust push on, and what must happen to the total momentum of rocket plus exhaust?`,
+      m: `The rocket does not push off the outside medium; it throws mass backward. By Newton's third law, the rocket exerts a backward force on the ejected gas, and the gas exerts an equal forward force on the rocket (thrust). Equivalently, the total momentum of rocket plus exhaust stays constant: ejecting gas backward gives the rocket an equal and opposite momentum forward, and as the rocket's mass decreases it speeds up further.`,
+      k: [
+        ["Expels exhaust mass backward", ["exhaust", "eject", "backward", "gas", "throws mass"]],
+        ["Third-law pair between rocket and gas", ["third law", "action", "reaction", "equal and opposite"]],
+        ["Total momentum of rocket plus exhaust is constant", ["momentum", "conserved", "total momentum", "opposite"]],
+        ["No medium is needed in vacuum", ["no medium", "vacuum", "space", "nothing to push", "not push against"]],
+        ["Decreasing mass increases speed", ["mass decreases", "lighter", "speeds up"]]
+      ] }
+  ] }
+];
+RAW_BANK["Physics"].push(
+  { name: "Circular Motion & Gravitation", questions: [
+    { t: 1,
+      q: `What provides the centripetal force for a car turning on a flat road, and in which direction does it act?`,
+      h: `Something has to grip the road and point toward the centre of the turn. What happens to the velocity's direction versus its size?`,
+      m: `For a car turning on a flat road, the centripetal force is static friction between the tyres and the road, directed horizontally toward the centre of the circular path. It is not a new kind of force but the net radial force; it changes the direction of velocity, which is tangent to the path, while keeping the speed constant. The required magnitude is mv²/r, so friction must reach that value or the car skids.`,
+      k: [
+        ["Friction toward the centre", ["friction", "tyres", "tires", "toward the cent", "towards the cent", "horizontal", "radial"]],
+        ["Centripetal force is the net inward force", ["centripetal", "inward", "net force", "direction changes"]],
+        ["Velocity is tangent; speed stays constant", ["tangent", "direction", "speed constant", "speed is constant"]],
+        ["Requires mv²/r; friction limit and skidding", ["mv^2/r", "mv2/r", "mv 2 / r", "mv²/r", "friction limit", "skid"]]
+      ] },
+    { t: 2,
+      q: `How does a satellite in a circular orbit stay up? Explain why increasing its speed would move it to a higher orbit rather than straight out.`,
+      h: `Gravity is the centripetal force. For a fixed radius, that force can only supply one speed — what happens if you need more?`,
+      m: `Gravity provides the centripetal force: GMm/r² = mv²/r, so the satellite is in continuous free fall, falling around the Earth rather than into it. Higher speed needs a larger centripetal force at the same radius, which gravity alone cannot supply, so the satellite moves outward and settles into a higher circular orbit where v = √(GM/r) is smaller — a higher orbit has more total energy but a lower orbital speed. Shooting straight out needs a speed at or beyond escape velocity; below that, the orbit becomes an ellipse.`,
+      k: [
+        ["Gravity provides the centripetal force", ["gravity", "centripetal", "gm/r", "gravitational force"]],
+        ["Continuous free fall around the Earth", ["free fall", "falling around", "orbit", "falls around"]],
+        ["Higher orbit means lower orbital speed and more energy", ["higher orbit", "lower speed", "more energy", "larger radius"]],
+        ["Excess speed gives an outward elliptical orbit", ["outward", "ellipse", "elliptical", "escape velocity", "overspeed"]],
+        ["v = sqrt(GM/r) relation", ["v = sqrt", "gm/r", "kepler", "v squared"]]
+      ] },
+    { t: 3,
+      q: `Is there gravity in the International Space Station? Why do astronauts float?`,
+      h: `The ISS orbits only a few hundred kilometres up. Are the astronauts and the station accelerating together?`,
+      m: `Yes — at the ISS altitude of about 400 km, gravity is roughly 90% of its value at Earth's surface, so the station is far from being beyond Earth's gravity. Astronauts float because they and the station are in free fall together, accelerating toward Earth at the same rate; in their frame they feel weightless because there is no normal force supporting them, while from the ground they are constantly falling around the Earth. Microgravity means apparent weightlessness, not zero gravity.`,
+      k: [
+        ["Gravity is still strong there, about 90% of surface gravity", ["still", "90%", "90 percent", "almost as strong", "not zero gravity", "strong"]],
+        ["Free fall together with the same acceleration", ["free fall", "falling together", "same acceleration", "accelerating"]],
+        ["Apparent weightlessness and no normal force", ["weightless", "apparent", "normal force", "frame"]],
+        ["They are in orbit around Earth", ["orbit", "around earth", "orbiting"]]
+      ] }
+  ] },
+  { name: "Oscillations & Waves", questions: [
+    { t: 1,
+      q: `What is simple harmonic motion, and why is the period of a simple pendulum independent of its mass?`,
+      h: `The restoring force points back to equilibrium and is proportional to displacement. For a pendulum, look at how the mass enters the restoring force and the acceleration.`,
+      m: `Simple harmonic motion is oscillatory motion where the restoring force is proportional to displacement and directed toward equilibrium (F = −kx), producing sinusoidal displacement with constant amplitude and frequency. For a small-angle pendulum, the restoring component is mg sin θ ≈ mgθ = −(mg/L)x, so the effective stiffness is mg/L; in T = 2π√(L/g) the mass cancels, leaving only length and gravity — heavier and lighter bobs fall at the same rate. The small-angle approximation is what makes the motion truly simple harmonic.`,
+      k: [
+        ["Restoring force proportional to displacement and opposite to it", ["restoring force", "proportional", "displacement", "f = -kx", "opposite", "-kx"]],
+        ["Sinusoidal oscillation about equilibrium", ["sinusoidal", "periodic", "oscillation", "equilibrium", "sine"]],
+        ["Period T = 2π√(L/g), mass cancels", ["2π√(l/g)", "2pi", "length", "cancels", "independent of mass", "mass cancels"]],
+        ["Small-angle approximation sin θ ≈ θ", ["small angle", "sin theta", "sin θ", "approximation", "mgθ"]],
+        ["Depends only on length and gravity", ["length", "gravity", "g only"]]
+      ] },
+    { t: 2,
+      q: `Why does a wave carry energy and momentum but no matter? Explain the difference between transverse and longitudinal waves with an example.`,
+      h: `Do the particles of the medium travel with the wave, or oscillate about their starting positions?`,
+      m: `In a wave, the medium's particles oscillate about their equilibrium positions and return, so the disturbance and its energy and momentum travel while the particles themselves do not move along with it. In a transverse wave the displacement is perpendicular to the direction of travel (a wave on a string, or light as an electromagnetic wave); in a longitudinal wave it is parallel, producing compressions and rarefactions (sound in air). Both transport energy, not net mass.`,
+      k: [
+        ["Particles oscillate in place while energy propagates", ["oscillate", "equilibrium", "disturbance", "travels", "energy"]],
+        ["No net transport of matter", ["no net", "not the particles", "matter", "net mass"]],
+        ["Transverse: displacement perpendicular", ["transverse", "perpendicular", "string"]],
+        ["Longitudinal: displacement parallel, compressions", ["longitudinal", "parallel", "compression", "rarefaction", "sound"]],
+        ["Examples: string, light, sound", ["light", "string", "sound", "earthquake"]]
+      ] },
+    { t: 3,
+      q: `Two otherwise identical strings, one thicker and one thinner, are plucked with the same tension. Which has the higher fundamental frequency, and why? What does this mean for pitch?`,
+      h: `Wave speed on a string is v = √(T/μ). Which string has larger μ, and how does the fundamental f = v/2L depend on v?`,
+      m: `Wave speed on a string is v = √(T/μ), where μ is mass per unit length; the thicker string has larger μ, so its speed is lower. For a string fixed at both ends, the fundamental is f = v/2L, so with the same length the thinner string has the higher frequency. Higher frequency is heard as higher pitch — which is why thick bass strings and long strings give lower notes.`,
+      k: [
+        ["v = sqrt(T/μ), tension over mass per length", ["v = sqrt", "tension", "mass per unit length", "mu", "wave speed"]],
+        ["Thicker string has larger μ and lower speed", ["thicker", "lower speed", "larger mass", "slower", "more mass"]],
+        ["Fundamental frequency f = v/2L", ["fundamental", "v/2l", "2l", "wavelength"]],
+        ["Thinner string has higher frequency and pitch", ["thinner", "higher frequency", "higher pitch", "pitch"]],
+        ["Tension and length also affect pitch", ["tension", "length"]]
+      ] }
+  ] }
+);
+RAW_BANK["Physics"].push(
+  { name: "Thermodynamics", questions: [
+    { t: 1,
+      q: `State the first law of thermodynamics and explain the meaning of each term.`,
+      h: `It is energy conservation for a system: heat added, work done, and change in internal energy — with the sign of work done by the system.`,
+      m: `The first law is energy conservation for a thermodynamic system: ΔU = Q − W, where ΔU is the change in internal energy, Q is heat added to the system, and W is work done by the system. If heat flows in or work is done on the system (W negative), internal energy rises; if the system does work or loses heat, it falls. For an ideal gas, internal energy depends only on temperature.`,
+      k: [
+        ["Energy conservation", ["first law", "conservation of energy", "energy cannot", "energy is conserved"]],
+        ["ΔU = Q − W form", ["q - w", "q − w", "delta u", "δu", "q minus w"]],
+        ["Internal energy, heat, and work defined", ["internal energy", "heat", "work"]],
+        ["Sign convention: work done by the system", ["sign", "work done by", "work done on", "added", "absorbed"]],
+        ["Ideal gas internal energy depends on temperature", ["ideal gas", "temperature"]]
+      ] },
+    { t: 2,
+      q: `Compare an isothermal and an adiabatic process for an ideal gas. In which is more work done for the same expansion, and why?`,
+      h: `One keeps temperature constant so heat must flow in; the other has no heat exchange, so the gas cools. Which pressure curve stays higher during expansion?`,
+      m: `An isothermal process keeps temperature constant: the internal energy of an ideal gas stays constant, so Q equals the work done and heat must flow in (pV = constant, work = nRT ln(V2/V1)). An adiabatic process has no heat exchange (Q = 0), so the work comes from internal energy and the gas cools (pV^γ = constant). For the same expansion ratio, the isothermal curve lies above the adiabatic one because the adiabatic gas loses pressure faster as it cools, so the isothermal process does more work.`,
+      k: [
+        ["Isothermal: constant temperature", ["isothermal", "constant temperature", "same temperature", "nrt"]],
+        ["Isothermal: pV constant and heat flows in (Q = W)", ["heat flows in", "q = w", "pv = constant", "ln", "pv constant"]],
+        ["Adiabatic: no heat exchange (Q = 0)", ["adiabatic", "no heat", "q = 0", "insulated"]],
+        ["Adiabatic gas cools; work comes from internal energy", ["cools", "temperature falls", "internal energy", "pv^gamma", "gamma"]],
+        ["Isothermal does more work; its curve stays higher", ["more work", "higher pressure", "curve above", "expand"]]
+      ] },
+    { t: 3,
+      q: `Why can't an engine be 100% efficient? State the second law in terms of heat engines and relate it to entropy.`,
+      h: `Some heat must be rejected to a cold reservoir. What would happen to entropy if all the heat became work?`,
+      m: `A heat engine cannot convert all absorbed heat into work: the Kelvin–Planck statement of the second law says no cyclic engine can convert heat entirely into work without dumping some to a colder reservoir, so Q_hot > W with Q_cold rejected. Otherwise total entropy would decrease; for the engine plus reservoirs, the total entropy change is Q_cold/T_cold − Q_hot/T_hot ≥ 0, which forces some rejected heat. Hence efficiency is at most the Carnot value 1 − T_cold/T_hot, which is below 1, and irreversibilities such as friction and finite temperature differences lower it further.`,
+      k: [
+        ["Cannot convert all heat into work", ["all heat", "entire", "100%", "some heat rejected", "cannot convert all"]],
+        ["Kelvin–Planck: heat rejected to a cold reservoir", ["kelvin-planck", "kelvin planck", "cold reservoir", "rejected", "colder"]],
+        ["Entropy must increase (ΔS ≥ 0)", ["entropy", "increase", "delta s", "non-negative", "entropy change"]],
+        ["Carnot limit: 1 − Tc/Th", ["carnot", "1 - tc/th", "1 − tc/th", "t_cold", "maximum efficiency"]],
+        ["Irreversibility and friction lower it further", ["irreversib", "friction", "real engine", "finite"]]
+      ] }
+  ] }
+);
+RAW_BANK["Calculus"] = [
+  { name: "Limits & Continuity", questions: [
+    { t: 1,
+      q: `What does it mean to say lim x→a f(x) = L? What is the difference between a limit and the value f(a)?`,
+      h: `The limit looks at behaviour near a, from both sides, without requiring x = a.`,
+      m: `It means that as x gets arbitrarily close to a from both sides (but x ≠ a), the values of f(x) get arbitrarily close to L. The limit describes behaviour near a, while f(a) is the actual value at a, which may be undefined or may differ from L (a removable discontinuity). So the limit can exist even when f is not defined at a, and f(a) can exist while the limit does not (a jump).`,
+      k: [
+        ["Approaching from both sides with x ≠ a", ["approach", "arbitrarily close", "both sides", "from left and right", "x does not equal", "not equal to a"]],
+        ["Limit describes behaviour near a", ["behavior near", "behaviour near", "near a", "approaches", "tends to"]],
+        ["f(a) is the actual value and may differ or be undefined", ["f(a)", "value at a", "undefined", "removable", "differs"]],
+        ["Limit may exist when f(a) is undefined", ["exist", "not defined", "even when", "limit can exist"]],
+        ["Continuity requires the limit equals f(a)", ["continuous", "continuity", "equals"]]
+      ] },
+    { t: 2,
+      q: `Explain the squeeze theorem and use it to find lim x→0 x² sin(1/x).`,
+      h: `Bound sin(1/x) between −1 and 1, multiply through by x², and look at the two outer functions.`,
+      m: `The squeeze theorem says that if g(x) ≤ f(x) ≤ h(x) near a and lim g = lim h = L, then lim f = L. Since |sin(1/x)| ≤ 1, we have −x² ≤ x² sin(1/x) ≤ x² for x ≠ 0; both −x² and x² tend to 0 as x → 0, so by the squeeze theorem the limit is 0 even though sin(1/x) oscillates infinitely.`,
+      k: [
+        ["Squeeze theorem: f trapped between g and h with the same limit", ["squeeze", "g(x)", "h(x)", "between", "same limit", "sandwich"]],
+        ["sin(1/x) is bounded between −1 and 1", ["sin", "bounded", "-1", "1", "between -1 and 1", "absolute value"]],
+        ["Inequality −x² ≤ x² sin(1/x) ≤ x²", ["-x^2", "-x²", "x^2", "x²", "negative x squared"]],
+        ["Both bounds tend to 0, so the limit is 0", ["both", "tend to 0", "goes to 0", "squeeze gives", "limit is 0"]],
+        ["Oscillation does not prevent the limit", ["oscillat", "despite"]]
+      ] },
+    { t: 3,
+      q: `Give an example of a function that is continuous but not differentiable at a point. Why does differentiability imply continuity but not the reverse?`,
+      h: `Think of a sharp corner at the origin. Differentiate both sides and see whether the slopes agree; then try proving continuity from the definition of the derivative.`,
+      m: `f(x) = |x| is continuous at 0 — both one-sided limits equal 0 = f(0) — but not differentiable there: the difference quotient approaches −1 from the left and +1 from the right, so there is no single tangent slope. Differentiability implies continuity because if f′(a) exists, then f(a+h) − f(a) = [(f(a+h) − f(a))/h] · h → f′(a) · 0 = 0, so f(a+h) → f(a). The converse fails because continuity only forbids jumps and holes; a corner, cusp, or vertical tangent can still have no unique slope.`,
+      k: [
+        ["Example: |x| at 0 is continuous but not differentiable", ["|x|", "absolute", "corner", "cusp", "example"]],
+        ["Left and right slopes differ", ["left", "right", "slope", "difference quotient", "tangent"]],
+        ["Differentiability implies continuity (proof via product)", ["implies", "limit", "f(a+h)", "product", "continuous"]],
+        ["Converse fails: corner, cusp, or vertical tangent", ["converse", "not the reverse", "jump", "corner", "cusp", "vertical tangent"]]
+      ] }
+  ] },
+  { name: "Differentiation", questions: [
+    { t: 1,
+      q: `State the product rule and the chain rule, and explain when each is used.`,
+      h: `One is for two functions multiplied together; the other is for one function plugged inside another.`,
+      m: `The product rule differentiates a product of two functions: (fg)′ = f′g + fg′. The chain rule differentiates a composition f(g(x)): d/dx f(g(x)) = f′(g(x)) · g′(x) — differentiate the outside, leaving the inside unchanged, then multiply by the derivative of the inside. Use the product rule when the expression is a product, and the chain rule when one function is plugged into another, such as sin(x²).`,
+      k: [
+        ["Product rule: f'g + fg'", ["f'g + fg'", "(fg)'", "product rule", "derivative of product", "fg'"]],
+        ["Chain rule: f'(g(x)) times g'(x)", ["chain rule", "composition", "f'(g(x))", "g'(x)", "outer", "inside", "inner"]],
+        ["When each applies: product versus composition", ["product", "composition", "plugged", "nested", "multiply"]],
+        ["Example such as sin(x²)", ["sin(x^2)", "sin(x²)", "example", "e^x", "squared"]]
+      ] },
+    { t: 2,
+      q: `Use implicit differentiation to find dy/dx for x² + y² = 25, and interpret the result geometrically.`,
+      h: `Differentiate both sides with respect to x, remembering that y is a function of x — so y² needs the chain rule.`,
+      m: `Differentiate both sides with respect to x, treating y as a function of x: 2x + 2y (dy/dx) = 0, so dy/dx = −x/y for y ≠ 0. Geometrically, the slope of the circle at (x, y) is −x/y; the radius has slope y/x, and their product is −1, so the tangent is perpendicular to the radius, consistent with the tangent to a circle at that point. At y = 0, the points (±5, 0), the tangent is vertical and the derivative is undefined.`,
+      k: [
+        ["Differentiate both sides, treating y as a function of x", ["implicit", "both sides", "y as a function", "dy/dx", "chain rule on y"]],
+        ["2x + 2y dy/dx = 0", ["2x", "2y", "2x + 2y", "derivative"]],
+        ["dy/dx = −x/y", ["-x/y", "−x/y", "-x / y", "negative x over y"]],
+        ["Circle: tangent is perpendicular to the radius", ["circle", "tangent", "slope", "radius", "perpendicular"]],
+        ["Vertical at (±5, 0), undefined", ["vertical", "undefined", "y = 0", "5, 0", "±5"]]
+      ] },
+    { t: 3,
+      q: `A function f is differentiable at a point but its derivative is not continuous there. Is that possible? Explain what differentiability of f′ would require and give the classic example.`,
+      h: `Try x² sin(1/x) at 0: compute f′(0) from the difference quotient, then compute f′(x) for x ≠ 0 and look at its limit.`,
+      m: `Yes: differentiability of f at a point does not guarantee f′ is continuous there. The classic example is f(x) = x² sin(1/x) for x ≠ 0, f(0) = 0: at 0 the derivative exists and equals 0 because the difference quotient is x sin(1/x) → 0, but for x ≠ 0, f′(x) = 2x sin(1/x) − cos(1/x), which has no limit as x → 0 because cos(1/x) oscillates. So f′ exists at every point but is not continuous at 0; continuity of f′ would require that limit to exist and equal f′(0).`,
+      k: [
+        ["Yes, it is possible", ["yes", "possible", "can happen"]],
+        ["Example x² sin(1/x) with f(0) = 0", ["x^2 sin(1/x)", "x² sin", "sin(1/x)", "example"]],
+        ["Derivative at 0 equals 0 from the difference quotient", ["difference quotient", "at 0", "equals 0", "x sin(1/x)"]],
+        ["Derivative elsewhere oscillates: 2x sin − cos, no limit", ["2x sin", "cos(1/x)", "oscillat", "no limit", "discontinuous"]],
+        ["Differentiability does not imply a continuous derivative", ["not continuous", "does not imply", "derivative is not continuous"]]
+      ] }
+  ] }
+];
+RAW_BANK["Calculus"].push(
+  { name: "Applications of Derivatives", questions: [
+    { t: 1,
+      q: `How do you use the first derivative to find where a function is increasing or decreasing, and to locate local extrema?`,
+      h: `Find critical points, then build a sign chart. What does a change from + to − mean, and what if the sign does not change?`,
+      m: `Find the critical points where f′(x) = 0 or f′ is undefined. On each interval between them, the sign of f′ tells the behaviour: f′ > 0 means increasing, f′ < 0 means decreasing. A critical point is a local maximum if f′ changes from + to − there, and a local minimum if it changes from − to +; if the sign does not change, it is neither, as with x³ at 0.`,
+      k: [
+        ["Critical points where f' = 0 or undefined", ["critical point", "f'=0", "f′(x) = 0", "derivative zero", "undefined"]],
+        ["Positive f' means increasing, negative means decreasing", ["sign", "positive", "negative", "increasing", "decreasing", "interval"]],
+        ["+ to − is a local maximum, − to + is a local minimum", ["local max", "local min", "maximum", "minimum", "changes"]],
+        ["No sign change means neither (x³ at 0)", ["neither", "no sign change", "x^3", "x³", "inflection"]],
+        ["First derivative test", ["first derivative test"]]
+      ] },
+    { t: 2,
+      q: `A farmer has 40 m of fence to enclose a rectangular pen against a barn wall (three sides fenced). What dimensions maximize the area? Walk through the optimization setup.`,
+      h: `If x is parallel to the wall and y is each of the two perpendicular sides, what equation does the fence length give? Substitute it into A = xy.`,
+      m: `Let x be the side parallel to the barn and y the two perpendicular sides, so x + 2y = 40, giving x = 40 − 2y. Area A = xy = (40 − 2y)y = 40y − 2y², with domain 0 ≤ y ≤ 20. Setting dA/dy = 40 − 4y = 0 gives y = 10 and x = 20. The second derivative is −4 < 0 (or compare endpoint values: area 0 at y = 0 and y = 20), so this is a maximum with area 200 m². Dimensions: 20 m parallel to the barn and 10 m for each perpendicular side.`,
+      k: [
+        ["Constraint x + 2y = 40 (three sides)", ["three sides", "x + 2y", "40", "constraint", "barn wall"]],
+        ["Area function A = xy after substitution", ["area", "a = xy", "substitute", "40y - 2y^2", "40y − 2y²"]],
+        ["Derivative zero gives y = 10 and x = 20", ["derivative", "40 - 4y", "y = 10", "x = 20"]],
+        ["Second derivative or endpoint test confirms maximum", ["second derivative", "-4", "maximum", "endpoint"]],
+        ["Area 200 m² with 20 m by 10 m sides", ["200", "20 by 10", "20 m", "10 m"]]
+      ] },
+    { t: 3,
+      q: `Why does a differentiable function on a closed interval attain a maximum and minimum, and how do the Extreme Value Theorem and Fermat's theorem combine to find them?`,
+      h: `Continuity on a closed bounded interval guarantees the extremes exist. At an interior extreme the tangent must be horizontal. What else must you check?`,
+      m: `The Extreme Value Theorem says a continuous function on a closed, bounded interval [a, b] must attain an absolute maximum and minimum — continuity prevents blow-up or escape to an unattained endpoint value. To find them: an interior extremum of a differentiable function must have f′(x) = 0 (Fermat's theorem), so the only candidates are critical points in (a, b) and the endpoints a and b. Evaluate f at every candidate and compare. The hypotheses matter: on an open interval or with a discontinuity, the extremum may not be attained.`,
+      k: [
+        ["Extreme Value Theorem: continuous on a closed bounded interval", ["extreme value", "continuous", "closed", "bounded", "attain", "must"]],
+        ["Fermat's theorem: interior extremum has f' = 0", ["fermat", "interior", "f'=0", "derivative zero", "horizontal tangent"]],
+        ["Candidates: endpoints plus critical points", ["endpoint", "critical point", "candidates", "compare"]],
+        ["Evaluate and compare values", ["evaluate", "values", "largest", "smallest"]],
+        ["Hypotheses matter: open interval or discontinuity", ["open interval", "discontinuity", "conditions", "hypothesis"]]
+      ] }
+  ] },
+  { name: "Integration & FTC", questions: [
+    { t: 1,
+      q: `What is an indefinite integral, and how is it related to the Fundamental Theorem of Calculus (Part 2)?`,
+      h: `An indefinite integral is a family of antiderivatives; the theorem uses any one of them at the two endpoints.`,
+      m: `An indefinite integral ∫ f(x) dx is the family of all antiderivatives of f, written F(x) + C, because differentiating a constant gives zero. The Fundamental Theorem of Calculus, Part 2 says that if F is any antiderivative of f (continuous), then ∫ₐᵇ f(x) dx = F(b) − F(a): the definite integral, defined as a limit of sums and representing signed area, is computed by evaluating an antiderivative at the endpoints, with the constant cancelling.`,
+      k: [
+        ["Family of antiderivatives plus C", ["antiderivative", "family", "constant", "+ c", "+c", "indefinite"]],
+        ["FTC Part 2: F(b) − F(a)", ["fundamental theorem", "ftc", "f(b) - f(a)", "f(b) − f(a)", "endpoints"]],
+        ["Definite integral as area or limit of sums", ["definite integral", "area", "limit of sums", "riemann"]],
+        ["Needs an antiderivative of a continuous function; constant cancels", ["constant cancels", "continuous", "any antiderivative"]],
+        ["Integration inverts differentiation", ["inverse", "differentiate", "reverse"]]
+      ] },
+    { t: 2,
+      q: `Evaluate ∫₀^π sin x dx and explain what the result means in terms of area.`,
+      h: `An antiderivative of sin x is −cos x. Is sin x positive across the whole interval [0, π]?`,
+      m: `An antiderivative of sin x is −cos x, so ∫₀^π sin x dx = [−cos x]₀^π = (−cos π) − (−cos 0) = 1 + 1 = 2. Geometrically, sin x is non-negative on [0, π], so the definite integral equals the ordinary area between the curve and the x-axis, which is 2. If the interval extended to 2π, the negative section would cancel the positive one, giving signed area 0.`,
+      k: [
+        ["Antiderivative is −cos x", ["-cos", "−cos", "antiderivative", "cos"]],
+        ["Evaluation gives 2", ["2", "evaluate", "plug in"]],
+        ["Non-negative on [0, π] so integral equals area", ["non-negative", "positive", "area", "ordinary area"]],
+        ["Signed area cancels over full period", ["signed area", "cancel", "negative", "2π", "zero"]]
+      ] },
+    { t: 3,
+      q: `Can you interchange the order of integration for ∫₀¹∫ₓ¹ dy dx? Describe the region and the reversed integral.`,
+      h: `The inner limits say x ≤ y ≤ 1 for 0 ≤ x ≤ 1. Sketch the triangle: for a fixed y, what range does x take?`,
+      m: `The limits describe the triangle 0 ≤ x ≤ 1 with x ≤ y ≤ 1 — points above the line y = x and below y = 1, bounded by x = 0, y = 1, and y = x. Reversing the order: for a fixed y between 0 and 1, x runs from 0 to y, giving ∫₀¹∫₀^y dx dy. The value is the same: the original integral is ∫₀¹ (1 − x) dx = 1/2; the reversed one is ∫₀¹ y dy = 1/2 (Fubini's theorem applies on this bounded region).`,
+      k: [
+        ["Region is the triangle above y = x and below y = 1", ["triangle", "y = x", "y=x", "above", "y = 1", "region", "x = 0"]],
+        ["For fixed y, x runs from 0 to y", ["0 to y", "x runs", "fixed y", "new limits"]],
+        ["Reversed integral ∫₀¹∫₀^y dx dy", ["dy dx reversed", "0 to 1", "0 to y", "reverse the order", "dx dy"]],
+        ["Both give 1/2", ["1/2", "same", "fubini"]],
+        ["Sketch or inequality reasoning", ["sketch", "inequality", "bounds"]]
+      ] }
+  ] }
+);
+RAW_BANK["Calculus"].push(
+  { name: "Sequences & Series", questions: [
+    { t: 1,
+      q: `What is the difference between a sequence and a series? What does it mean for a series to converge?`,
+      h: `One is a list of terms, the other is their sum. Convergence is about the limit of the partial sums, not just the terms.`,
+      m: `A sequence is an ordered list of numbers a₁, a₂, a₃, …; a series is the sum of the terms of a sequence, Σ aₙ. A series converges if the sequence of its partial sums Sₙ = a₁ + … + aₙ approaches a finite limit L as n → ∞; otherwise it diverges. Convergence of the series depends on the partial sums, not just on whether aₙ → 0.`,
+      k: [
+        ["Sequence is an ordered list of terms", ["sequence", "ordered list", "list of numbers", "a_n"]],
+        ["Series is the sum of the terms", ["series", "sum", "sigma", "∑", "sum of the terms"]],
+        ["Partial sums approach a finite limit", ["partial sum", "limit", "s_n", "finite"]],
+        ["Otherwise it diverges", ["converge", "diverge", "finite", "infinite"]],
+        ["Terms tending to zero is necessary but not sufficient", ["terms go to zero", "nth term", "necessary", "not sufficient", "tends to zero"]]
+      ] },
+    { t: 2,
+      q: `Why does the harmonic series Σ 1/n diverge even though its terms tend to zero? Name a test that proves it.`,
+      h: `Compare Σ 1/n with the integral of 1/x, or group the terms into blocks that each sum to at least 1/2.`,
+      m: `The terms 1/n → 0, which is necessary for convergence but not sufficient. The integral test compares Σ 1/n with ∫₁^∞ dx/x = ln x → ∞, which diverges, so the harmonic series diverges. Alternatively, group terms: 1 + 1/2 + (1/3 + 1/4) + (1/5 + … + 1/8) + … each block sums to at least 1/2, so the partial sums exceed any bound. By contrast Σ 1/n² converges because ∫₁^∞ x⁻² dx is finite.`,
+      k: [
+        ["Terms tending to zero is necessary but not sufficient", ["terms tend to zero", "terms go to zero", "necessary", "not sufficient", "nth term"]],
+        ["Integral test: ln x diverges", ["integral test", "ln x", "ln n", "1/x", "diverges"]],
+        ["Grouping blocks that each sum to at least 1/2", ["group", "blocks", "1/2", "partial sums", "exceed"]],
+        ["p-series diverges for p ≤ 1, converges for p > 1", ["p-series", "p = 1", "p ≤ 1", "1/n^2", "1/n²", "converges for p > 1"]]
+      ] },
+    { t: 3,
+      q: `For a power series Σ aₙxⁿ, what is the radius of convergence, and what can happen at the endpoints of the interval? Give an example showing the endpoints can behave differently.`,
+      h: `The ratio test gives R. What does the test say when |x| = R? Compare Σ xⁿ/n at x = −1 and x = 1.`,
+      m: `The radius of convergence R is the number such that the series converges absolutely for |x| < R and diverges for |x| > R; R can be 0, finite, or ∞, and is often found with the ratio test, R = 1 / lim |aₙ₊₁/aₙ|. At the endpoints x = ±R the test is inconclusive, so each endpoint must be checked separately, and they can behave differently: Σ xⁿ/n has R = 1, converges conditionally at x = −1 (alternating harmonic series) and diverges at x = 1 (harmonic series); Σ xⁿ/n² converges at both endpoints.`,
+      k: [
+        ["Radius: absolute convergence for |x| < R, divergence outside", ["radius", "absolute", "|x| < r", "interval", "diverges outside"]],
+        ["Ratio test formula for R", ["ratio test", "lim", "a_{n+1}/a_n", "1/lim", "limit"]],
+        ["Endpoints must be checked separately", ["endpoint", "inconclusive", "separately", "check"]],
+        ["Example: x = −1 converges conditionally, x = 1 diverges", ["x = -1", "-1", "alternating", "conditional", "x = 1", "harmonic", "diverge"]],
+        ["R can be 0 or ∞", ["0", "infinity", "∞"]]
+      ] }
+  ] }
+);
+(function(){
+'use strict';
+
+/* ---------- helpers ---------- */
+function el(id){ return document.getElementById(id); }
+function slug(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+function normalizeTopic(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
+function focusMatchesTopic(focus, topic){
+  const f = normalizeTopic(focus), t = normalizeTopic(topic);
+  if (!f || !t) return false;
+  return t.indexOf(f) !== -1 || f.indexOf(t) !== -1;
+}
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  return arr;
+}
+function prefersReducedMotion(){
+  try { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+}
+function formatScore(n){ return (Math.round(n * 10) / 10).toFixed(1); }
+
+/* ---------- tokenizer + key point matching ---------- */
+function tokenize(text){
+  return String(text || '').toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/²/g, ' 2 ').replace(/³/g, ' 3 ').replace(/½/g, ' 1 2 ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+function tokenizeKw(phrase){
+  const out = [];
+  String(phrase || '').toLowerCase().replace(/['’]/g, '').split(/\s+/).forEach(function(word){
+    const star = word.charAt(word.length - 1) === '*';
+    const parts = word.replace(/\*/g, '').replace(/²/g, ' 2 ').replace(/³/g, ' 3 ').replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+    parts.forEach(function(p, idx){
+      out.push(star && idx === parts.length - 1 ? p + '*' : p);
+    });
+  });
+  return out;
+}
+function compileKeys(rawKeys){
+  return (rawKeys || []).map(function(pair){
+    return { label: pair[0], patterns: (pair[1] || []).map(tokenizeKw) };
+  });
+}
+function patternMatches(ansTokens, pattern){
+  if (!pattern || !pattern.length) return false;
+  const n = ansTokens.length, m = pattern.length;
+  for (let i = 0; i <= n - m; i++) {
+    let ok = true;
+    for (let j = 0; j < m; j++) {
+      const k = pattern[j], a = ansTokens[i + j];
+      if (k.charAt(k.length - 1) === '*') {
+        if (a.indexOf(k.slice(0, -1)) !== 0) { ok = false; break; }
+      } else if (a !== k) { ok = false; break; }
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+function keyMatches(ansTokens, key){
+  for (let i = 0; i < key.patterns.length; i++) {
+    if (patternMatches(ansTokens, key.patterns[i])) return true;
+  }
+  return false;
+}
+
+/* ---------- build bank with ids ---------- */
+const BANK = {};
+(function buildBank(){
+  Object.keys(RAW_BANK).forEach(function(subjectName, si){
+    const topicsRaw = RAW_BANK[subjectName];
+    const topics = [], questions = [];
+    topicsRaw.forEach(function(topic, ti){
+      topics.push({ name: topic.name });
+      topic.questions.forEach(function(raw, qi){
+        questions.push({
+          id: 'b' + si + '-' + ti + '-' + qi,
+          subject: subjectName, topic: topic.name, tier: raw.t,
+          q: raw.q, hint: raw.h, model: raw.m,
+          keys: compileKeys(raw.k)
+        });
+      });
+    });
+    BANK[subjectName] = { name: subjectName, topics: topics, questions: questions };
+  });
+})();
+
+const TOPIC_EXAMPLES = {
+  'Data Structures': 'Recursion, Hashing, Trees',
+  'Operating Systems': 'Deadlock, Scheduling, Virtual Memory',
+  'DBMS': 'Normalization, Indexing, Transactions',
+  'Physics': 'Thermodynamics, Oscillations, Gravitation',
+  'Calculus': 'Limits, Integration, Series'
+};
+const DIFFICULTIES = {
+  gentle:   { key: 'gentle',   label: 'Gentle',         multiplier: 1.12, coveragePow: 0.9, lenFactor: 0.7,  structFactor: 0.8,  hintPenalty: 0.25, hintCap: 9.5 },
+  standard: { key: 'standard', label: 'Standard',       multiplier: 1.0,  coveragePow: 1.0, lenFactor: 1.0,  structFactor: 1.0,  hintPenalty: 0.5,  hintCap: 9.0 },
+  strict:   { key: 'strict',   label: 'Strict Examiner',multiplier: 0.88, coveragePow: 1.2, lenFactor: 1.2,  structFactor: 1.15, hintPenalty: 1.0,  hintCap: 8.5 }
+};
+const TIER_LABEL = { 1: 'Fundamentals', 2: 'Applied reasoning', 3: 'Edge cases & traps' };
+const TIER_TARGET = { 1: 38, 2: 55, 3: 65 };
+const MARKER_GROUPS = [
+  ['because', 'therefore', 'since', 'so that', 'thus', 'hence', 'due to', 'as a result'],
+  ['however', 'whereas', 'on the other hand', 'in contrast', 'unlike', 'while', 'but'],
+  ['for example', 'for instance', 'such as', 'e g', 'example'],
+  ['first', 'second', 'then', 'next', 'finally', 'step'],
+  ['depends', 'assume*', 'assumption', 'unless', 'if', 'when', 'limitation', 'trade off', 'tradeoff']
+];
+const MARKER_PATTERNS = MARKER_GROUPS.map(function(group){ return group.map(tokenizeKw); });
+
+/* ---------- custom subject question framework ---------- */
+function customQuestions(subject, topicFocus){
+  const subj = String(subject || '').trim();
+  const topic = String(topicFocus || '').trim();
+  const area = topic || subj;
+  const list = [];
+  list.push({
+    id: 'custom-1', tier: 1, topic: area, subject: subj,
+    q: 'Define ' + subj + ' in your own words, and explain what problem or phenomenon it deals with. Where does it fit in the wider field?',
+    hint: 'Start with a one-sentence definition, name the central problem it addresses, then give one concrete example.',
+    model: 'A strong viva answer does three things: (1) defines ' + subj + ' precisely — what it studies or does and its scope; (2) names the central problem or phenomenon it deals with; (3) gives one concrete example or application and says why it matters. Close by linking it to a neighbouring area of the course so the examiner sees where it belongs.',
+    keys: compileKeys([
+      ['Clear definition', ['define*', 'definition', 'refers to', 'is the study', 'means', 'is described as', 'deals with']],
+      ['Scope or purpose', ['scope', 'purpose', 'problem', 'phenomenon', 'concern*', 'branch', 'field', 'about']],
+      ['Concrete example', ['example', 'for instance', 'such as', 'application', 'applied', 'used in', 'real world', 'e g']],
+      ['Why it matters', ['important', 'matters', 'significance', 'relevance', 'because', 'role', 'affects']],
+      ['Structured delivery', ['first', 'second', 'finally', 'therefore', 'in summary', 'overall']]
+    ])
+  });
+  list.push({
+    id: 'custom-2', tier: 1, topic: area, subject: subj,
+    q: topic
+      ? 'Explain the core idea of ' + topic + ' within ' + subj + '. Define any key term an examiner would expect you to use, and give a simple example.'
+      : 'Explain the single most important principle or concept a first-year course in ' + subj + ' would emphasise. Define any key term an examiner would expect you to use, and give a simple example.',
+    hint: 'Name the concept, define its key terms, state the core principle in one sentence, then anchor it with a simple example.',
+    model: 'Name the concept, define its key terms, state the core principle in one sentence, give a simple example, and say how it works or why it matters. A model answer is two to four sentences: definition, then mechanism, then example.',
+    keys: compileKeys([
+      ['Core idea stated', ['core idea', 'central idea', 'main idea', 'principle', 'key concept', 'fundamental', 'basically', 'essence']],
+      ['Key term defined', ['define*', 'definition', 'term', 'means', 'refers to', 'is called', 'stands for']],
+      ['Simple example', ['example', 'for instance', 'such as', 'instance', 'e g']],
+      ['Mechanism or reason', ['because', 'works by', 'why', 'due to', 'reason', 'so that', 'results in']],
+      ['Clear sequencing', ['first', 'then', 'therefore', 'so', 'finally', 'put simply']]
+    ])
+  });
+  list.push({
+    id: 'custom-3', tier: 2, topic: area, subject: subj,
+    q: topic
+      ? 'Suppose the examiner hands you an unseen problem involving ' + topic + '. Walk through how you would apply ' + subj + ' to solve it, state one assumption you are making, and say why it is reasonable.'
+      : 'Suppose the examiner hands you an unseen problem in ' + subj + '. Walk through how you would apply your knowledge to solve it, state one assumption you are making, and say why it is reasonable.',
+    hint: 'Give the method step by step, state your assumption out loud, and finish with a quick sanity check.',
+    model: 'Outline the method step by step, apply it to the stated case, justify each choice with a principle, and make your assumption explicit (for example, ideal conditions or given data). Close by sanity-checking the result or noting when the method would fail.',
+    keys: compileKeys([
+      ['Clear method or steps', ['step', 'first', 'approach', 'method', 'strategy', 'process', 'outline', 'procedure']],
+      ['Application to the problem', ['apply', 'use', 'solve', 'calculate', 'analyse', 'analyze', 'work out', 'problem']],
+      ['Reasoning behind choices', ['because', 'therefore', 'since', 'reason', 'so that', 'why', 'justif*']],
+      ['Explicit assumption', ['assume*', 'assumption', 'suppose', 'given that', 'condition', 'ideal']],
+      ['Sanity check or limitation', ['check', 'verify', 'limitation', 'edge', 'special case', 'units', 'sanity', 'fails when', 'boundary']]
+    ])
+  });
+  list.push({
+    id: 'custom-4', tier: 2, topic: area, subject: subj,
+    q: 'Compare two approaches, methods, or concepts within ' + area + '. What are the trade-offs, and when would you choose one over the other?',
+    hint: 'Compare on the same dimensions (accuracy, cost, speed, assumptions), name the trade-off, and give a decision rule.',
+    model: 'State the two approaches, compare them on the same dimensions (accuracy, cost, speed, assumptions), name the trade-off explicitly, and give a decision rule: choose A when it fits one situation, choose B when the other conditions hold. Finish with a concrete example.',
+    keys: compileKeys([
+      ['Both sides described', ['compare', 'whereas', 'unlike', 'on the other hand', 'both', 'difference', 'while', 'but']],
+      ['Trade-offs named', ['trade off', 'tradeoff', 'advantage*', 'disadvantage*', 'cost', 'benefit', 'pros', 'cons', 'downside', 'drawback']],
+      ['Criterion for choosing', ['depends', 'choose', 'prefer', 'better', 'when to use', 'if the', 'circumstance*']],
+      ['Example or scenario', ['example', 'scenario', 'case', 'data', 'experiment', 'calculation', 'in practice']],
+      ['Clear verdict', ['conclude', 'overall', 'in general', 'therefore', 'recommend', 'verdict']]
+    ])
+  });
+  list.push({
+    id: 'custom-5', tier: 3, topic: area, subject: subj,
+    q: "Examiner's follow-up: what is a common misconception or edge case connected with " + area + ', and how would you defend your reasoning if the examiner challenged it?',
+    hint: 'Name the misconception or edge case, say why it is tempting, then give the correct statement with the condition that makes it true.',
+    model: 'Name the misconception or edge case explicitly, say why it is tempting and where it fails, then give the correct statement with the condition that makes it true. Support it with a quick counterexample or limiting case — that is how you defend an answer under questioning.',
+    keys: compileKeys([
+      ['Misconception or edge case named', ['misconception', 'common mistake', 'wrong', 'confuse*', 'trap', 'edge case', 'exception', 'special case', 'caveat', 'pitfall']],
+      ['Why it happens', ['because', 'reason', 'due to', 'since', 'happens when', 'cause', 'tempting']],
+      ['Correct view stated', ['correct', 'actually', 'instead', 'should be', 'right answer', 'in fact', 'truly']],
+      ['Condition or boundary', ['condition', 'assume*', 'only if', 'unless', 'boundary', 'limit', 'zero', 'infinite', 'depends on']],
+      ['Evidence or defense', ['counterexample', 'example', 'prove', 'evidence', 'defend', 'demonstrate', 'justify', 'show that']]
+    ])
+  });
+  return list;
+}
+
+/* ---------- question selection ---------- */
+function buildSessionQuestions(config){
+  const subject = config.subject, custom = !!config.custom, topicFocus = config.topicFocus || '';
+  if (custom) return customQuestions(subject, topicFocus);
+  const data = BANK[subject];
+  if (!data) return customQuestions(subject, topicFocus);
+  const preferredTopics = (config.preferredTopics || []).map(normalizeTopic).filter(Boolean);
+  const excludeIds = config.excludeIds || [];
+  const focus = normalizeTopic(topicFocus);
+  const focusWords = focus.split(' ').filter(function(w){ return w.length > 2; });
+  const focusMatched = [];
+  if (focus) {
+    data.topics.forEach(function(t){
+      if (focusMatchesTopic(topicFocus, t.name)) focusMatched.push(normalizeTopic(t.name));
+    });
+  }
+  const prefSet = {};
+  preferredTopics.concat(focusMatched).forEach(function(t){ prefSet[t] = true; });
+  const all = data.questions.slice();
+  const picked = [];
+  const usedTopicCount = {};
+  const tierPlan = [[1, 2], [2, 2], [3, 1]];
+  tierPlan.forEach(function(plan){
+    const tier = plan[0], need = plan[1];
+    const pool = all.filter(function(q){ return q.tier === tier && picked.indexOf(q) === -1; });
+    const scored = pool.map(function(q){
+      const tNorm = normalizeTopic(q.topic);
+      let s = Math.random() * 0.8;
+      if (prefSet[tNorm]) s += 4;
+      else if (preferredTopics.some(function(pt){ return tNorm.indexOf(pt) !== -1 || pt.indexOf(tNorm) !== -1; })) s += 3;
+      if (focus && focusWords.length) {
+        const qText = normalizeTopic(q.q);
+        const hits = focusWords.filter(function(w){ return qText.indexOf(w) !== -1; }).length;
+        s += hits * 0.5;
+      }
+      s -= (usedTopicCount[q.topic] || 0) * 1.8;
+      if (excludeIds.indexOf(q.id) !== -1) s -= 4.5;
+      return { q: q, s: s };
+    });
+    scored.sort(function(a, b){ return b.s - a.s; });
+    let chosen = scored.slice(0, need).map(function(x){ return x.q; });
+    if (chosen.length < need) {
+      const rest = all.filter(function(q){ return q.tier === tier && picked.indexOf(q) === -1 && chosen.indexOf(q) === -1; });
+      chosen = chosen.concat(rest.slice(0, need - chosen.length));
+    }
+    chosen = shuffle(chosen);
+    chosen.forEach(function(q){
+      picked.push(q);
+      usedTopicCount[q.topic] = (usedTopicCount[q.topic] || 0) + 1;
+    });
+  });
+  return picked.map(function(q){
+    return { id: q.id, subject: q.subject, topic: q.topic, tier: q.tier, q: q.q, hint: q.hint, model: q.model, keys: q.keys };
+  });
+}
+
+function createSession(config){
+  const custom = !!config.custom;
+  const subject = config.subject;
+  const topicFocus = (config.topicFocus || '').trim();
+  const difficulty = config.difficulty || 'standard';
+  const questions = buildSessionQuestions(config).map(function(q){
+    return { id: q.id, subject: q.subject, topic: q.topic, tier: q.tier, q: q.q, hint: q.hint, model: q.model, keys: q.keys, hinted: false, answer: '', result: null };
+  });
+  let noticeText = '', noticeType = 'info', focusLabel = topicFocus;
+  const preferred = config.preferredTopics || [];
+  if (config.isRetry) {
+    if (preferred.length) {
+      noticeType = 'retry';
+      const shortList = preferred.length <= 2
+        ? preferred.join(', ')
+        : preferred.slice(0, 2).join(', ') + ' +' + (preferred.length - 2) + ' more';
+      noticeText = 'Retry run — focusing on your weak topics: ' + shortList + ', with fresh questions.';
+      focusLabel = preferred.length <= 2 ? preferred.join(', ') : preferred.length + ' weak topics';
+    } else if (custom) {
+      noticeType = 'retry';
+      noticeText = 'Retry run — a fresh pass at your custom subject' + (topicFocus ? ' (' + topicFocus + ')' : '') + '.';
+    } else {
+      noticeType = 'retry';
+      noticeText = 'Fresh viva — same subject, a new mix of questions.';
+    }
+  } else if (custom) {
+    noticeType = 'info';
+    noticeText = 'Custom subject — the examiner uses a general oral-exam question framework' + (topicFocus ? ' focused on “' + topicFocus + '”' : '') + '.';
+  } else if (topicFocus) {
+    const data = BANK[subject];
+    const matchedTopic = data && data.topics.some(function(t){ return focusMatchesTopic(topicFocus, t.name); });
+    const fw = normalizeTopic(topicFocus).split(' ').filter(function(w){ return w.length > 2; });
+    const matchedText = data && fw.length && data.questions.some(function(q){
+      const qt = normalizeTopic(q.q);
+      return fw.every(function(w){ return qt.indexOf(w) !== -1; });
+    });
+    if (!matchedTopic && !matchedText) {
+      noticeText = 'No built-in chapter matched “' + topicFocus + '” in ' + subject + ', so this viva covers the full subject.';
+    }
+  }
+  return {
+    subject: subject, custom: custom, topicFocus: topicFocus, focusLabel: focusLabel,
+    difficulty: difficulty, questions: questions, index: 0, phase: 'answer',
+    noticeText: noticeText, noticeType: noticeType, isRetry: !!config.isRetry
+  };
+}
+
+/* ---------- scoring ---------- */
+function countSentences(text){
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return 0;
+  const parts = trimmed.split(/[.!?]+(?:\s+|$)|\n+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 0; });
+  return Math.max(1, parts.length);
+}
+function badgeFor(score){
+  if (score >= 8) return { key: 'strong', label: 'Strong Answer' };
+  if (score >= 5) return { key: 'pass', label: 'Pass' };
+  return { key: 'weak', label: 'Needs Work' };
+}
+function verdictFor(score){
+  if (score >= 8) return 'Examiner’s note: precise and confident — that is a distinction-level answer.';
+  if (score >= 6.5) return 'Examiner’s note: solid answer. Tighten the missing point and it becomes strong.';
+  if (score >= 5) return 'Examiner’s note: on the right track, but the examiner would push for more depth and precision.';
+  if (score >= 2.5) return 'Examiner’s note: the idea is only partly there. Read the model answer, then say it again in your own words.';
+  return 'Examiner’s note: this answer would not survive follow-up questions yet. Start from the model answer, then retry.';
+}
+function buildFeedback(question, r, cfg){
+  const rightParts = [];
+  if (r.hitLabels.length === 0) {
+    rightParts.push('Your answer stayed broad — none of the key ideas the examiner listens for came through clearly yet.');
+  } else if (r.missLabels.length === 0) {
+    rightParts.push('You covered every key point: ' + r.hitLabels.join(', ') + '.');
+    if (r.words >= TIER_TARGET[question.tier]) rightParts.push('There was real depth here too — that is what separates a pass from a distinction.');
+  } else {
+    rightParts.push('You earned credit for: ' + r.hitLabels.join(', ') + '.');
+    if (r.words >= TIER_TARGET[question.tier] * 0.8) rightParts.push('Good depth — keep that level of explanation.');
+  }
+  const missParts = [];
+  if (r.missLabels.length) missParts.push('The examiner was still waiting to hear about: ' + r.missLabels.join(', ') + '.');
+  if (r.words < TIER_TARGET[question.tier] * 0.65) missParts.push('Your answer was brief; in a viva, explain the idea rather than only naming it.');
+  if (r.sentences < (question.tier === 1 ? 2 : 3) || r.markerCount < 2) {
+    missParts.push('Make the logic easy to follow: signpost with words like “because”, “therefore” or “however”, and give a concrete example.');
+  }
+  if (r.missLabels.length === 0 && missParts.length === 0) {
+    missParts.push('Nothing important was missing. To push it to a distinction, add the precise term, a worked example, or the limiting condition.');
+  }
+  let missing = missParts.join(' ');
+  if (r.hinted) {
+    missing += ' A hint was used on this question (' + cfg.hintPenalty + (cfg.hintPenalty === 1 ? ' point' : ' points') + ' off, capped at ' + cfg.hintCap + '/10).';
+  }
+  return { right: rightParts.join(' '), missing: missing };
+}
+function scoreAnswer(question, rawAnswer, difficultyKey, hinted){
+  const cfg = DIFFICULTIES[difficultyKey] || DIFFICULTIES.standard;
+  const answer = String(rawAnswer || '').trim();
+  const tokens = tokenize(answer);
+  const words = tokens.length;
+  const flags = question.keys.map(function(k){ return keyMatches(tokens, k); });
+  const hitLabels = [], missLabels = [];
+  question.keys.forEach(function(k, i){ (flags[i] ? hitLabels : missLabels).push(k.label); });
+  const totalKeys = question.keys.length || 1;
+  const coverage = hitLabels.length / totalKeys;
+  const sentences = countSentences(answer);
+  const markerCount = MARKER_PATTERNS.filter(function(group){
+    return group.some(function(p){ return patternMatches(tokens, p); });
+  }).length;
+  const targetWords = Math.max(10, Math.round(TIER_TARGET[question.tier] * cfg.lenFactor));
+  const lengthScore = Math.min(1, words / targetWords);
+  const sentenceNeed = question.tier === 1 ? 2 : 3;
+  const sentenceScore = Math.min(1, sentences / sentenceNeed);
+  const structureRaw = 0.6 * Math.min(1, markerCount / 3) + 0.4 * sentenceScore;
+  const structureScore = Math.min(1, structureRaw / cfg.structFactor);
+  const lowEffort = /^(idk|i dont know|i do not know|no idea|not sure|skip|pass)\b/i.test(answer) || /\bi (do not|dont) know\b/i.test(answer);
+  let score = 0;
+  if (words === 0) {
+    score = 0;
+  } else if (lowEffort && words < 15) {
+    score = 0.5;
+  } else {
+    const effCov = Math.pow(coverage, cfg.coveragePow);
+    score = (7 * effCov + 1.5 * lengthScore + 1.5 * structureScore) * cfg.multiplier;
+    if (words < 6) score = Math.min(score, 2);
+    if (coverage === 0) score = Math.min(score, 2.5);
+  }
+  if (hinted) {
+    score = score - cfg.hintPenalty;
+    score = Math.min(score, cfg.hintCap);
+  }
+  score = Math.max(0, Math.min(10, Math.round(score * 10) / 10));
+  const badge = badgeFor(score);
+  const result = {
+    score: score, badge: badge, verdict: verdictFor(score),
+    hitLabels: hitLabels, missLabels: missLabels, flags: flags,
+    words: words, sentences: sentences, markerCount: markerCount,
+    coverage: coverage, hinted: !!hinted
+  };
+  result.feedback = buildFeedback(question, result, cfg);
+  return result;
+}
+function aggregateTopics(session){
+  const map = {};
+  const order = [];
+  session.questions.forEach(function(q){
+    if (!q.result) return;
+    if (!map[q.topic]) { map[q.topic] = { topic: q.topic, scores: [], missed: [], count: 0 }; order.push(q.topic); }
+    const entry = map[q.topic];
+    entry.scores.push(q.result.score);
+    entry.count += 1;
+    q.result.missLabels.forEach(function(l){ if (entry.missed.indexOf(l) === -1) entry.missed.push(l); });
+  });
+  return order.map(function(t){
+    const e = map[t];
+    e.avg = e.scores.reduce(function(a, b){ return a + b; }, 0) / e.scores.length;
+    return e;
+  });
+}
+function weakTopicNames(session){
+  return aggregateTopics(session)
+    .filter(function(e){ return e.avg < 7; })
+    .sort(function(a, b){ return a.avg - b.avg; })
+    .map(function(e){ return e.topic; });
+}
+
+/* ---------- state ---------- */
+const state = {
+  screen: 'setup', selectedSubject: null, selectedDifficulty: 'standard',
+  speak: false, session: null, busy: false, evalTimer: null, startTimer: null
+};
+const speechOK = (typeof window.speechSynthesis !== 'undefined') && (typeof window.SpeechSynthesisUtterance !== 'undefined');
+let speechVoices = [];
+function refreshVoices(){
+  if (!speechOK) return;
+  try { speechVoices = window.speechSynthesis.getVoices() || []; } catch (e) { speechVoices = []; }
+}
+function speakText(text){
+  if (!state.speak || !speechOK) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.95; u.pitch = 1; u.volume = 1;
+    if (!speechVoices.length) refreshVoices();
+    let preferred = null;
+    for (let i = 0; i < speechVoices.length; i++) {
+      if (/^en[-_]US/i.test(speechVoices[i].lang)) { preferred = speechVoices[i]; break; }
+    }
+    if (!preferred) {
+      for (let i = 0; i < speechVoices.length; i++) {
+        if (/^en/i.test(speechVoices[i].lang)) { preferred = speechVoices[i]; break; }
+      }
+    }
+    if (preferred) u.voice = preferred;
+    window.speechSynthesis.speak(u);
+  } catch (err) { /* speech is an optional enhancement */ }
+}
+function stopSpeaking(){
+  if (!speechOK) return;
+  try { window.speechSynthesis.cancel(); } catch (err) {}
+}
+
+/* ---------- buttons ---------- */
+function setLoading(btn, on, label){
+  if (!btn) return;
+  btn.disabled = !!on;
+  const sp = btn.querySelector('.spinner');
+  const lb = btn.querySelector('.btn-label');
+  if (sp) sp.hidden = !on;
+  if (lb) {
+    if (!btn.dataset.idleLabel) btn.dataset.idleLabel = lb.textContent;
+    lb.textContent = on ? (label || 'Working…') : btn.dataset.idleLabel;
+  }
+}
+function setScreen(name){
+  state.screen = name;
+  ['setup', 'session', 'summary'].forEach(function(n){ el('screen-' + n).hidden = (n !== name); });
+  el('session-tools').hidden = (name !== 'session');
+  if (name !== 'session') stopSpeaking();
+  if (name === 'session') el('speak-toggle').checked = state.speak;
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
+
+/* ---------- setup interactions ---------- */
+const chips = Array.prototype.slice.call(document.querySelectorAll('#subject-chips .chip'));
+const diffInputs = Array.prototype.slice.call(document.querySelectorAll('input[name="difficulty"]'));
+
+function syncDifficultyUI(){
+  let checked = null;
+  diffInputs.forEach(function(inp){
+    if (inp.checked) checked = inp;
+    const opt = inp.closest('.diff-option');
+    if (opt) opt.classList.toggle('selected', inp.checked);
+  });
+  state.selectedDifficulty = checked ? checked.value : 'standard';
+}
+function clearSubjectError(){
+  const err = el('subject-error');
+  err.hidden = true; err.textContent = '';
+  el('custom-subject').removeAttribute('aria-invalid');
+}
+chips.forEach(function(btn){
+  btn.addEventListener('click', function(){
+    state.selectedSubject = btn.dataset.subject;
+    el('custom-subject').value = '';
+    chips.forEach(function(c){ c.setAttribute('aria-pressed', c === btn ? 'true' : 'false'); });
+    clearSubjectError();
+    const ex = TOPIC_EXAMPLES[btn.dataset.subject];
+    el('topic-focus').placeholder = ex ? 'e.g., ' + ex : 'e.g., a chapter or topic';
+  });
+});
+el('custom-subject').addEventListener('input', function(){
+  const v = el('custom-subject').value;
+  if (v.trim()) {
+    state.selectedSubject = null;
+    chips.forEach(function(c){ c.setAttribute('aria-pressed', 'false'); });
+    el('topic-focus').placeholder = 'e.g., a key topic or chapter (optional)';
+    clearSubjectError();
+  }
+});
+el('custom-subject').addEventListener('blur', function(){
+  const v = el('custom-subject').value.trim();
+  if (v) {
+    const builtIn = Object.keys(BANK).find(function(name){ return name.toLowerCase() === v.toLowerCase(); });
+    if (builtIn) {
+      chips.forEach(function(c){
+        const on = c.dataset.subject === builtIn;
+        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (on) state.selectedSubject = builtIn;
+      });
+    }
+  }
+});
+diffInputs.forEach(function(inp){
+  inp.addEventListener('change', syncDifficultyUI);
+});
+
+function resolveSetupConfig(){
+  const customRaw = el('custom-subject').value.trim();
+  const chipSubject = state.selectedSubject;
+  const topicFocus = el('topic-focus').value.trim();
+  const difficulty = state.selectedDifficulty || 'standard';
+  if (!customRaw && !chipSubject) {
+    return { error: 'Choose a subject chip or type a custom subject to begin.' };
+  }
+  if (customRaw) {
+    const builtIn = Object.keys(BANK).find(function(name){ return name.toLowerCase() === customRaw.toLowerCase(); });
+    if (builtIn) return { subject: builtIn, custom: false, topicFocus: topicFocus, difficulty: difficulty };
+    return { subject: customRaw, custom: true, topicFocus: topicFocus, difficulty: difficulty };
+  }
+  return { subject: chipSubject, custom: false, topicFocus: topicFocus, difficulty: difficulty };
+}
+
+function launchSession(cfg, triggerBtn, busyLabel){
+  if (state.busy) return;
+  state.busy = true;
+  setLoading(triggerBtn, true, busyLabel);
+  state.startTimer = setTimeout(function(){
+    state.startTimer = null;
+    state.busy = false;
+    const session = createSession(cfg);
+    state.session = session;
+    setLoading(triggerBtn, false);
+    setScreen('session');
+    renderQuestion();
+  }, 420);
+}
+
+function handleStartAttempt(ev){
+  if (ev && ev.preventDefault) ev.preventDefault();
+  if (state.busy) return;
+  const cfg = resolveSetupConfig();
+  if (cfg.error) {
+    const err = el('subject-error');
+    err.textContent = cfg.error;
+    err.hidden = false;
+    el('custom-subject').setAttribute('aria-invalid', 'true');
+    el('custom-subject').focus();
+    return;
+  }
+  clearSubjectError();
+  launchSession(cfg, el('start-btn'), 'Preparing your viva…');
+}
+el('setup-form').addEventListener('submit', handleStartAttempt);
+
+/* ---------- session rendering ---------- */
+function updateProgress(){
+  const s = state.session;
+  if (!s) return;
+  const segs = el('progress-bar').children;
+  const doneCount = s.phase === 'feedback' ? s.index + 1 : s.index;
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    seg.classList.toggle('done', i < doneCount);
+    seg.classList.toggle('current', i === s.index && s.phase !== 'feedback' && s.phase !== 'done');
+  }
+  el('progress-bar').setAttribute('aria-valuenow', String(s.index + 1));
+  el('progress-bar').setAttribute('aria-valuetext', 'Question ' + (s.index + 1) + ' of 5');
+}
+function updateSessionHeader(){
+  const s = state.session;
+  if (!s) return;
+  el('session-subject-chip').textContent = s.subject;
+  const fc = el('session-focus-chip');
+  if (s.focusLabel) { fc.hidden = false; fc.textContent = 'Focus: ' + s.focusLabel; }
+  else { fc.hidden = true; fc.textContent = ''; }
+  el('session-diff-chip').textContent = DIFFICULTIES[s.difficulty].label;
+  const banner = el('session-banner');
+  if (s.noticeText) {
+    banner.hidden = false;
+    banner.textContent = s.noticeText;
+    banner.dataset.type = s.noticeType || 'info';
+  } else {
+    banner.hidden = true;
+    banner.textContent = '';
+  }
+}
+function renderQuestion(){
+  const s = state.session;
+  if (!s) return;
+  const q = s.questions[s.index];
+  s.phase = 'answer';
+  if (state.evalTimer) { clearTimeout(state.evalTimer); state.evalTimer = null; }
+  stopSpeaking();
+  el('q-counter').textContent = 'Question ' + (s.index + 1) + ' of 5';
+  el('q-tier-tag').textContent = TIER_LABEL[q.tier];
+  el('examiner-sub').textContent = 'Question ' + (s.index + 1) + ' of 5 · ' + TIER_LABEL[q.tier];
+  el('question-topic-chip').textContent = q.topic;
+  el('question-text').textContent = q.q;
+  el('hint-box').hidden = true;
+  el('hint-text').textContent = q.hint;
+  const hb = el('hint-btn');
+  hb.disabled = false; hb.textContent = 'Ask a Hint';
+  hb.setAttribute('aria-expanded', 'false');
+  hb.classList.remove('is-used');
+  const ta = el('answer-input');
+  ta.value = ''; ta.disabled = false;
+  el('answer-error').hidden = true; el('answer-error').textContent = '';
+  ta.removeAttribute('aria-invalid');
+  el('word-count').textContent = '0 words';
+  setLoading(el('submit-btn'), false);
+  el('feedback-panel').hidden = true;
+  el('loading-panel').hidden = true;
+  el('answer-panel').hidden = false;
+  el('next-btn').textContent = s.index === s.questions.length - 1 ? 'Finish & View Summary' : 'Next Question';
+  updateProgress();
+  updateSessionHeader();
+  try { window.scrollTo(0, 0); } catch (e) {}
+  setTimeout(function(){
+    if (state.session === s && s.phase === 'answer') {
+      try { ta.focus({ preventScroll: true }); } catch (e) { try { ta.focus(); } catch (e2) {} }
+    }
+  }, 70);
+  if (state.speak) speakText('Question ' + (s.index + 1) + ' of 5. ' + q.q);
+}
+
+function useHint(){
+  const s = state.session;
+  if (!s || s.phase !== 'answer') return;
+  const q = s.questions[s.index];
+  if (q.hinted) return;
+  q.hinted = true;
+  el('hint-box').hidden = false;
+  const hb = el('hint-btn');
+  hb.disabled = true;
+  hb.textContent = 'Hint shown';
+  hb.setAttribute('aria-expanded', 'true');
+  hb.classList.add('is-used');
+  try { el('answer-input').focus(); } catch (e) {}
+}
+
+function submitCurrentAnswer(){
+  const s = state.session;
+  if (!s || state.screen !== 'session' || s.phase !== 'answer') return;
+  const q = s.questions[s.index];
+  const ta = el('answer-input');
+  const answer = ta.value.trim();
+  if (!answer) {
+    const err = el('answer-error');
+    err.textContent = 'Write an answer before submitting — even two or three sentences is fine.';
+    err.hidden = false;
+    ta.setAttribute('aria-invalid', 'true');
+    try { ta.focus(); } catch (e) {}
+    return;
+  }
+  s.phase = 'loading';
+  q.answer = answer;
+  stopSpeaking();
+  el('answer-error').hidden = true;
+  ta.disabled = true;
+  el('hint-btn').disabled = true;
+  setLoading(el('submit-btn'), true, 'Examiner is evaluating…');
+  el('answer-panel').hidden = true;
+  el('loading-panel').hidden = false;
+  updateProgress();
+  state.evalTimer = setTimeout(function(){
+    state.evalTimer = null;
+    if (!state.session || state.session !== s || s.phase !== 'loading') return;
+    q.result = scoreAnswer(q, answer, s.difficulty, q.hinted);
+    s.phase = 'feedback';
+    el('loading-panel').hidden = true;
+    renderFeedback();
+  }, 700);
+}
+
+function renderFeedback(){
+  const s = state.session;
+  if (!s) return;
+  const q = s.questions[s.index];
+  const r = q.result;
+  const panel = el('feedback-panel');
+  panel.hidden = false;
+  panel.dataset.band = r.badge.key;
+  el('fb-score').textContent = formatScore(r.score);
+  const badge = el('fb-badge');
+  badge.textContent = r.badge.label;
+  badge.className = 'badge ' + r.badge.key;
+  el('fb-hint-flag').hidden = !q.hinted;
+  el('fb-verdict').textContent = r.verdict;
+  el('fb-meter-fill').style.width = Math.max(0, Math.min(100, r.score * 10)) + '%';
+  el('fb-score-caption').textContent = 'Key points covered: ' + r.hitLabels.length + ' of ' + q.keys.length + ' · ' + r.words + ' words · ' + TIER_LABEL[q.tier] + ' question';
+  el('fb-right').textContent = r.feedback.right;
+  el('fb-missing').textContent = r.feedback.missing;
+  const ul = el('fb-keypoints');
+  ul.innerHTML = '';
+  q.keys.forEach(function(k, i){
+    const li = document.createElement('li');
+    li.className = 'kp-item ' + (r.flags[i] ? 'hit' : 'miss');
+    const mark = document.createElement('span');
+    mark.className = 'kp-mark'; mark.setAttribute('aria-hidden', 'true');
+    mark.textContent = r.flags[i] ? '✓' : '–';
+    const label = document.createElement('span');
+    label.className = 'kp-label';
+    const sr = document.createElement('span');
+    sr.className = 'sr-only';
+    sr.textContent = r.flags[i] ? 'Covered: ' : 'Not yet covered: ';
+    label.appendChild(sr);
+    label.appendChild(document.createTextNode(k.label));
+    li.appendChild(mark);
+    li.appendChild(label);
+    ul.appendChild(li);
+  });
+  el('fb-model').textContent = q.model;
+  const details = panel.querySelector('.model-box');
+  if (details) details.open = false;
+  el('next-btn').textContent = s.index === s.questions.length - 1 ? 'Finish & View Summary' : 'Next Question';
+  updateProgress();
+  const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
+  try { panel.scrollIntoView({ behavior: behavior, block: 'start' }); } catch (e) {}
+  try { panel.focus({ preventScroll: true }); } catch (e) { try { panel.focus(); } catch (e2) {} }
+}
+
+function goNext(){
+  const s = state.session;
+  if (!s || s.phase !== 'feedback') return;
+  if (s.index < s.questions.length - 1) {
+    s.index += 1;
+    renderQuestion();
+  } else {
+    finishSession();
+  }
+}
+
+/* ---------- summary ---------- */
+function finishSession(){
+  const s = state.session;
+  if (!s) return;
+  stopSpeaking();
+  s.phase = 'done';
+  renderSummary();
+  setScreen('summary');
+  const heading = el('summary-title');
+  heading.setAttribute('tabindex', '-1');
+  try { heading.focus({ preventScroll: true }); } catch (e) { try { heading.focus(); } catch (e2) {} }
+}
+
+function areaItem(entry, kind){
+  const li = document.createElement('li');
+  li.className = 'area-item ' + kind;
+  const head = document.createElement('div');
+  head.className = 'area-head';
+  const name = document.createElement('strong');
+  name.textContent = entry.topic;
+  const score = document.createElement('span');
+  score.className = 'score-pill';
+  score.textContent = entry.avg.toFixed(1) + '/10';
+  head.appendChild(name); head.appendChild(score);
+  const note = document.createElement('p');
+  note.className = 'area-note';
+  if (kind === 'strong') {
+    note.textContent = 'Answered ' + entry.count + ' question' + (entry.count === 1 ? '' : 's') + ' with a strong average. Keep that precision.';
+  } else {
+    note.textContent = entry.missed.length
+      ? 'Revisit: ' + entry.missed.slice(0, 4).join(', ') + '.'
+      : 'More depth needed — read the model answer for this question.';
+  }
+  li.appendChild(head); li.appendChild(note);
+  return li;
+}
+
+function renderSummary(){
+  const s = state.session;
+  if (!s) return;
+  const results = s.questions.map(function(q){ return q.result; }).filter(Boolean);
+  const avg = results.length ? results.reduce(function(a, r){ return a + r.score; }, 0) / results.length : 0;
+  const pct = Math.round(avg * 10);
+  let band, badgeLabel, message;
+  if (avg >= 8) { band = 'strong'; badgeLabel = 'Distinction'; message = 'Confident, precise answers across the viva — you look ready for the examiner.'; }
+  else if (avg >= 6.5) { band = 'strong'; badgeLabel = 'Strong pass'; message = 'A steady viva. Tighten the weak spots below and you will be comfortably in strong territory.'; }
+  else if (avg >= 5) { band = 'pass'; badgeLabel = 'Borderline pass'; message = 'The foundations are there, but the examiner will want more depth and precision. Revise the weak spots and run it again.'; }
+  else { band = 'weak'; badgeLabel = 'Needs revision'; message = 'This one needs another pass. Read the model answers for the questions you missed, revise the weak spots, then retry the viva.'; }
+  el('summary-context').textContent = s.subject
+    + (s.topicFocus ? ' · Focus: ' + s.topicFocus : '')
+    + ' · ' + s.questions.length + ' questions · ' + DIFFICULTIES[s.difficulty].label + ' baseline';
+  el('overall-card').dataset.band = band;
+  el('sum-score').textContent = formatScore(avg);
+  const sb = el('sum-badge');
+  sb.textContent = badgeLabel;
+  sb.className = 'badge ' + band;
+  el('sum-diff-chip').textContent = DIFFICULTIES[s.difficulty].label + ' baseline';
+  el('sum-message').textContent = message;
+  el('sum-meter-fill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  const hintCount = s.questions.filter(function(q){ return q.hinted; }).length;
+  el('sum-meta').textContent = pct + '% overall · ' + hintCount + ' hint' + (hintCount === 1 ? '' : 's') + ' used · ' + DIFFICULTIES[s.difficulty].label + ' marking';
+
+  const agg = aggregateTopics(s);
+  const strong = agg.filter(function(e){ return e.avg >= 7; }).sort(function(a, b){ return b.avg - a.avg; });
+  const weak = agg.filter(function(e){ return e.avg < 7; }).sort(function(a, b){ return a.avg - b.avg; });
+  const strongList = el('sum-strong');
+  strongList.innerHTML = '';
+  if (strong.length) {
+    strong.forEach(function(e){ strongList.appendChild(areaItem(e, 'strong')); });
+  } else {
+    const li = document.createElement('li');
+    li.className = 'area-item empty';
+    const best = agg.slice().sort(function(a, b){ return b.avg - a.avg; })[0];
+    li.textContent = best
+      ? 'No topic reached 7/10 yet — your strongest was ' + best.topic + ' (' + best.avg.toFixed(1) + '/10).'
+      : 'No answered topics to report yet.';
+    strongList.appendChild(li);
+  }
+  const weakList = el('sum-weak');
+  weakList.innerHTML = '';
+  if (weak.length) {
+    weak.forEach(function(e){ weakList.appendChild(areaItem(e, 'weak')); });
+  } else {
+    const li = document.createElement('li');
+    li.className = 'area-item empty';
+    li.textContent = 'No weak spots — every topic scored 7 or above. Try the Strict Examiner baseline for a tougher run.';
+    weakList.appendChild(li);
+  }
+
+  const review = el('sum-review');
+  review.innerHTML = '';
+  s.questions.forEach(function(q, i){
+    const r = q.result;
+    if (!r) return;
+    const li = document.createElement('li');
+    li.className = 'review-item';
+    li.dataset.band = r.badge.key;
+    const head = document.createElement('div');
+    head.className = 'review-head';
+    const num = document.createElement('span'); num.className = 'review-num'; num.textContent = 'Q' + (i + 1);
+    const topic = document.createElement('span'); topic.className = 'review-topic'; topic.textContent = q.topic;
+    const score = document.createElement('span'); score.className = 'review-score';
+    score.textContent = formatScore(r.score) + '/10 · ' + r.badge.label;
+    head.appendChild(num); head.appendChild(topic); head.appendChild(score);
+    const qt = document.createElement('p'); qt.className = 'review-q'; qt.textContent = q.q;
+    const miss = document.createElement('p'); miss.className = 'review-miss';
+    let missText = r.missLabels.length ? 'Missed: ' + r.missLabels.join(', ') + '.' : 'All key points covered.';
+    if (q.hinted) missText += ' Hint used.';
+    miss.textContent = missText;
+    li.appendChild(head); li.appendChild(qt); li.appendChild(miss);
+    review.appendChild(li);
+  });
+}
+
+/* ---------- summary actions ---------- */
+function resetSetupForNewSubject(){
+  state.selectedSubject = null;
+  el('custom-subject').value = '';
+  el('topic-focus').value = '';
+  el('topic-focus').placeholder = 'e.g., Recursion, Normalization';
+  chips.forEach(function(c){ c.setAttribute('aria-pressed', 'false'); });
+  clearSubjectError();
+  el('answer-error').hidden = true;
+}
+
+/* ---------- event wiring ---------- */
+el('hint-btn').addEventListener('click', useHint);
+el('submit-btn').addEventListener('click', submitCurrentAnswer);
+el('next-btn').addEventListener('click', goNext);
+el('answer-input').addEventListener('input', function(){
+  const val = el('answer-input').value;
+  const count = val.trim() ? val.trim().split(/\s+/).filter(Boolean).length : 0;
+  el('word-count').textContent = count + (count === 1 ? ' word' : ' words');
+  if (count > 0) {
+    el('answer-error').hidden = true;
+    el('answer-input').removeAttribute('aria-invalid');
+  }
+});
+el('exit-btn').addEventListener('click', function(){
+  const s = state.session;
+  if (s && s.questions.some(function(q){ return q.result; })) {
+    if (!window.confirm('Leave this viva and return to setup? Your current progress will be lost.')) return;
+  }
+  if (state.evalTimer) { clearTimeout(state.evalTimer); state.evalTimer = null; }
+  if (state.startTimer) { clearTimeout(state.startTimer); state.startTimer = null; state.busy = false; }
+  stopSpeaking();
+  state.session = null;
+  setScreen('setup');
+});
+el('retry-btn').addEventListener('click', function(){
+  const s = state.session;
+  if (!s || state.busy) return;
+  const weak = s.custom ? [] : weakTopicNames(s);
+  const usedIds = s.questions.map(function(q){ return q.id; });
+  const config = {
+    subject: s.subject,
+    custom: s.custom,
+    difficulty: s.difficulty,
+    topicFocus: s.custom ? s.topicFocus : (weak.length ? '' : s.topicFocus),
+    preferredTopics: weak,
+    excludeIds: usedIds,
+    isRetry: true
+  };
+  launchSession(config, el('retry-btn'), 'Building your retry…');
+});
+el('new-subject-btn').addEventListener('click', function(){
+  stopSpeaking();
+  state.session = null;
+  resetSetupForNewSubject();
+  setScreen('setup');
+  const firstChip = chips[0];
+  if (firstChip) setTimeout(function(){ try { firstChip.focus({ preventScroll: true }); } catch (e) {} }, 60);
+});
+el('speak-toggle').addEventListener('change', function(){
+  state.speak = !!el('speak-toggle').checked;
+  if (!state.speak) { stopSpeaking(); return; }
+  const s = state.session;
+  if (state.screen === 'session' && s && s.phase === 'answer') {
+    const q = s.questions[s.index];
+    speakText('Question ' + (s.index + 1) + ' of 5. ' + q.q);
+  }
+});
+document.addEventListener('keydown', function(e){
+  const isEnter = (e.key === 'Enter' || e.key === 'Return');
+  if (!((e.ctrlKey || e.metaKey) && isEnter)) return;
+  if (state.screen === 'setup') {
+    e.preventDefault();
+    handleStartAttempt();
+  } else if (state.screen === 'session' && state.session) {
+    if (state.session.phase === 'answer') { e.preventDefault(); submitCurrentAnswer(); }
+    else if (state.session.phase === 'feedback') { e.preventDefault(); goNext(); }
+  }
+});
+
+/* ---------- init ---------- */
+syncDifficultyUI();
+el('speak-toggle').checked = state.speak;
+if (speechOK) {
+  refreshVoices();
+  try { window.speechSynthesis.addEventListener('voiceschanged', refreshVoices); }
+  catch (e) { try { window.speechSynthesis.onvoiceschanged = refreshVoices; } catch (e2) {} }
+} else {
+  el('speak-toggle').disabled = true;
+  const sw = el('speak-switch');
+  sw.classList.add('is-disabled');
+  sw.title = 'Read aloud is not available in this browser';
+  const lbl = sw.querySelector('.switch-label');
+  if (lbl) lbl.textContent = 'Read aloud unavailable';
+}
+try { window.addEventListener('beforeunload', stopSpeaking); } catch (e) {}
+
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
